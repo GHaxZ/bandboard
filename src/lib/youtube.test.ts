@@ -1,7 +1,24 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { searchYouTube } from './youtube';
+import { getYouTubeId, searchYouTube } from './youtube';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+describe('YouTube links', () => {
+  it.each([
+    'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://youtube.com/watch?list=PL123&v=dQw4w9WgXcQ&t=42s',
+    'https://m.youtube.com/watch?v=dQw4w9WgXcQ',
+    'https://music.youtube.com/watch?v=dQw4w9WgXcQ&si=abc',
+    'https://youtu.be/dQw4w9WgXcQ?t=42',
+    'https://www.youtube.com/shorts/dQw4w9WgXcQ',
+    'https://www.youtube.com/live/dQw4w9WgXcQ?feature=share',
+    'https://www.youtube.com/embed/dQw4w9WgXcQ',
+  ])('reads the video id of %s', (url) => { expect(getYouTubeId(url)).toBe('dQw4w9WgXcQ'); });
+  it.each([null, '', 'none', 'https://www.youtube.com/', 'https://www.youtube.com/@channel',
+    'https://www.youtube.com/watch?v=short', 'https://youtube.com.evil.example/watch?v=dQw4w9WgXcQ',
+    'https://evil.example/?u=youtube.com/watch?v=dQw4w9WgXcQ', 'javascript:youtu.be/dQw4w9WgXcQ',
+  ])('rejects %s', (url) => { expect(getYouTubeId(url)).toBeNull(); });
+});
 
 describe('YouTube lookup', () => {
   it('parses braces and escaped quotes inside video titles', async () => {

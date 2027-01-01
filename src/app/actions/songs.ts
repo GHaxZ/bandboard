@@ -3,7 +3,7 @@
 import { db } from "@/db";
 import { songs, tracks, roleGroups, customTracks } from "@/db/schema";
 import { eq, asc, and, not, sql, isNull, or } from "drizzle-orm";
-import { searchYouTube } from "@/lib/youtube";
+import { getYouTubeId, searchYouTube } from "@/lib/youtube";
 import type { YouTubeVideo } from "@/lib/youtube";
 import { getYouTubeQuery } from "@/lib/youtube-query";
 import {
@@ -418,9 +418,9 @@ export async function updateRoleGroupVideo(
     if (
       videoUrl !== null &&
       videoUrl !== NO_VIDEO_SENTINEL &&
-      !/^https:\/\/(www\.)?(youtube\.com|youtu\.be)\//i.test(videoUrl)
+      !(videoUrl.startsWith("https://") && getYouTubeId(videoUrl))
     ) {
-      return { success: false, error: "Only YouTube URLs are allowed." };
+      return { success: false, error: "That is not a link to a YouTube video." };
     }
     if (type === "backing") {
       await db

@@ -198,10 +198,20 @@ export async function searchYouTube(query: string): Promise<YouTubeVideo[]> {
 // ---------------------------------------------------------------------------
 // Pure URL parsing
 // ---------------------------------------------------------------------------
+const YOUTUBE_HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com']);
+
+/** Video id of a watch, short, live, embed or youtu.be link. Saving and playing
+ *  both use this, so every link that can be saved can also be played. */
 export function getYouTubeId(url: string | null | undefined): string | null {
   if (!url) return null;
-  const match = url.match(
-    /(?:youtube\.com\/(?:[^\/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?\/\s]{11})/i
-  );
-  return match ? match[1] : null;
+  let parsed: URL;
+  try { parsed = new URL(url.trim()); } catch { return null; }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+  const [first, second] = parsed.pathname.split('/').filter(Boolean);
+  let id: string | null | undefined;
+  if (parsed.hostname === 'youtu.be') id = first;
+  else if (YOUTUBE_HOSTS.has(parsed.hostname)) {
+    id = ['shorts', 'live', 'embed', 'v', 'e'].includes(first) ? second : parsed.searchParams.get('v');
+  }
+  return id && /^[\w-]{11}$/.test(id) ? id : null;
 }
