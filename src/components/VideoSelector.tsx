@@ -24,14 +24,10 @@ import {
   SONG_TYPE_BADGE,
   browserCanPlay,
 } from "@/lib/constants";
+import type { MediaDraft } from "@/hooks/useMediaDrafts";
+import type { MediaType } from "@/lib/role-media";
 import type { YouTubeVideo } from "@/lib/youtube";
 import type { CustomTrack } from "@/types/models";
-
-/** Staged (unsaved) media choice for one roleGroup slot. Owned by SongDashboard.
- *  Replacing either source (YouTube ↔ file) implicitly removes the other on save. */
-export type MediaDraft =
-  | { kind: "youtube"; url: string }
-  | { kind: "custom"; file: File; previewUrl: string };
 
 // Session cache for auto-search results, keyed by slot. Manual searches bypass
 // it (explicit user intent). Successes only — failures stay retryable.
@@ -41,7 +37,7 @@ interface VideoSelectorProps {
   isOpen: boolean;
   onClose: () => void;
   trackId: string;
-  type: "backing" | "tab";
+  type: MediaType;
   role: string;
   songTitle: string;
   songArtist: string;
