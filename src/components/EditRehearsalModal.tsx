@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -36,12 +36,24 @@ interface EditRehearsalModalProps {
   onSuccess: () => void;
 }
 
+interface RehearsalForm {
+  title: string;
+  notes: string;
+  dateTime: string;
+  votingEnds: string;
+  selectionCount: string;
+}
+
+const FORM_FIELDS = ["title", "notes", "dateTime", "votingEnds", "selectionCount"] as const;
+
+// Only called on submit. Inlined there, react-hooks/purity misreads it as
+// running during render.
+const isPast = (timestamp: number) => timestamp <= Date.now();
+
 export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSuccess }: EditRehearsalModalProps) {
-  const [title, setTitle] = useState(rehearsal.title);
-  const [dateTimeStr, setDateTimeStr] = useState("");
-  const [notes, setNotes] = useState(rehearsal.notes || "");
-  const [votingEndsStr, setVotingEndsStr] = useState("");
-  const [selectionCount, setSelectionCount] = useState("3");
+  // Only the fields the user has touched. Untouched fields keep following the
+  // props, which live votes replace on every update from other members.
+  const [edits, setEdits] = useState<Partial<RehearsalForm>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmDiscardOpen, setConfirmDiscardOpen] = useState(false);
@@ -49,79 +61,57 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
   // stays pure (react-hooks/purity). Empty = no min.
   const [minEndsStr, setMinEndsStr] = useState("");
 
-  // Pre-compute the "original" snapshot for dirty detection (runs once per open)
-  const original = useMemo(() => {
-    if (!isOpen || !rehearsal) return null;
-    return {
-      title: rehearsal.title,
-      notes: rehearsal.notes || "",
-      dateTime: toDateTimeLocal(rehearsal.date),
-      ...(voting
-        ? {
-            votingEnds: toDateTimeLocal(voting.votingEndsAt),
-            selectionCount: String(voting.songSelectionCount),
-          }
-        : {}),
-    };
-  }, [isOpen, rehearsal, voting]);
+  const saved: RehearsalForm = {
+    title: rehearsal.title,
+    notes: rehearsal.notes || "",
+    dateTime: toDateTimeLocal(rehearsal.date),
+    votingEnds: voting ? toDateTimeLocal(voting.votingEndsAt) : "",
+    selectionCount: voting ? String(voting.songSelectionCount) : "3",
+  };
+  const form: RehearsalForm = { ...saved, ...edits };
+  const hasUnsavedChanges =
+    isOpen && FORM_FIELDS.some((field) => form[field] !== saved[field]);
+
+  function setField(field: keyof RehearsalForm, value: string) {
+    setEdits((prev) => ({ ...prev, [field]: value }));
+  }
+
+  // Each opening starts without edits.
+  const [wasOpen, setWasOpen] = useState(isOpen);
+  if (isOpen !== wasOpen) {
+    setWasOpen(isOpen);
+    if (isOpen) setEdits({});
+  }
 
   useEffect(() => {
-    if (isOpen && rehearsal) {
-      setTitle(rehearsal.title);
-      setNotes(rehearsal.notes || "");
-      setDateTimeStr(toDateTimeLocal(rehearsal.date));
-      if (voting) {
-        setVotingEndsStr(toDateTimeLocal(voting.votingEndsAt));
-        setSelectionCount(String(voting.songSelectionCount));
-        // ponytail: no min when the stored end is already past — native
-        // rangeUnderflow would block even title-only saves.
-        setMinEndsStr(
-          voting.votingEndsAt > Date.now() ? toDateTimeLocal(Date.now()) : ""
-        );
-      }
-    }
-  }, [isOpen, rehearsal, voting]);
-
-  const hasUnsavedChanges = useMemo(() => {
-    if (!original) return false;
-    if (
-      title !== original.title ||
-      notes !== original.notes ||
-      dateTimeStr !== original.dateTime
-    ) {
-      return true;
-    }
-    if (voting && original.votingEnds !== undefined) {
-      return (
-        votingEndsStr !== original.votingEnds ||
-        selectionCount !== original.selectionCount
-      );
-    }
-    return false;
-  }, [title, notes, dateTimeStr, votingEndsStr, selectionCount, original, voting]);
+    if (isOpen) setMinEndsStr(toDateTimeLocal(Date.now()));
+  }, [isOpen]);
+  // ponytail: no min when the stored end is already past — native
+  // rangeUnderflow would block even title-only saves.
+  const minVotingEnds = saved.votingEnds >= minEndsStr ? minEndsStr : "";
 
   async function doSubmit(): Promise<boolean> {
-    if (!title.trim() || !dateTimeStr) return false;
+    if (!form.title.trim() || !form.dateTime) return false;
 
     setIsLoading(true);
     setError(null);
 
     try {
-      const timestamp = new Date(dateTimeStr).getTime();
+      const timestamp = new Date(form.dateTime).getTime();
       if (isNaN(timestamp)) throw new Error("Invalid date or time selected");
 
       let opts: { votingEndsAt: number; songSelectionCount: number } | undefined;
       if (voting) {
-        const endsTs = new Date(votingEndsStr).getTime();
+        const endsTs = new Date(form.votingEnds).getTime();
         if (isNaN(endsTs)) throw new Error("Invalid voting end date or time");
         // Unchanged stored end may be past (expired-but-open vote) — only a
         // CHANGED end has to be in the future.
-        if (endsTs !== voting.votingEndsAt && endsTs <= Date.now()) {
+        if (endsTs !== voting.votingEndsAt && isPast(endsTs)) {
           setError("Voting end must be in the future.");
           setIsLoading(false);
           return false;
         }
-        const count = Math.round(Number(selectionCount));
+        const count = Math.round(Number(form.selectionCount));
         if (!Number.isInteger(count) || count < VOTE_SELECTION_MIN) {
           setError(`Songs to select must be an integer of at least ${VOTE_SELECTION_MIN}.`);
           setIsLoading(false);
@@ -130,7 +120,7 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
         opts = { votingEndsAt: endsTs, songSelectionCount: count };
       }
 
-      const res = await updateRehearsal(rehearsal.id, title, timestamp, notes, opts);
+      const res = await updateRehearsal(rehearsal.id, form.title, timestamp, form.notes, opts);
       if (res.success) {
         toast.success("Rehearsal updated");
         onSuccess();
@@ -186,15 +176,15 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
               required
               disabled={isLoading}
               placeholder="e.g. Rehearsal Prep - June 24"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
+              value={form.title}
+              onChange={(e) => setField("title", e.target.value)}
               className="rounded-xl"
             />
           </div>
 
           <RehearsalDateTimeFields
-            value={dateTimeStr}
-            onChange={setDateTimeStr}
+            value={form.dateTime}
+            onChange={(value) => setField("dateTime", value)}
             disabled={isLoading}
           />
 
@@ -203,9 +193,9 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
               <RehearsalDateTimeFields
                 id="editVotingEnds"
                 label="Voting Ends"
-                min={minEndsStr || undefined}
-                value={votingEndsStr}
-                onChange={setVotingEndsStr}
+                min={minVotingEnds || undefined}
+                value={form.votingEnds}
+                onChange={(value) => setField("votingEnds", value)}
                 disabled={isLoading}
               />
 
@@ -222,8 +212,8 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
                   min={VOTE_SELECTION_MIN}
                   required
                   disabled={isLoading}
-                  value={selectionCount}
-                  onChange={(e) => setSelectionCount(e.target.value)}
+                  value={form.selectionCount}
+                  onChange={(e) => setField("selectionCount", e.target.value)}
                   className="rounded-xl w-full"
                 />
               </div>
@@ -242,8 +232,8 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
               disabled={isLoading}
               rows={3}
               placeholder="e.g. Studio Room B. Focus on transitions."
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
+              value={form.notes}
+              onChange={(e) => setField("notes", e.target.value)}
             />
           </div>
 
@@ -261,7 +251,7 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
             </Button>
             <Button
               type="submit"
-              disabled={isLoading || !hasUnsavedChanges || !title.trim() || !dateTimeStr}
+              disabled={isLoading || !hasUnsavedChanges || !form.title.trim() || !form.dateTime}
               className={cn(
                 "rounded-xl shadow-md font-bold px-5 flex items-center gap-1.5 transition-all duration-300",
                 hasUnsavedChanges && !isLoading
