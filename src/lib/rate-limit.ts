@@ -8,7 +8,7 @@ import { UID_COOKIE, LOGIN_FAILURE_WINDOW_MS, MAX_LOGIN_FAILURES, MAX_ACCOUNT_LO
 
 type Limit = { key: string; max: number; cost?: number };
 /** Persisted, atomic fixed windows. TTLs belong to each counter, not a global sweep policy. */
-export function reserveAttempts(limits: Limit[], windowMs: number): boolean {
+function reserveAttempts(limits: Limit[], windowMs: number): boolean {
   const now = Date.now();
   return db.transaction((tx) => {
     tx.delete(rateLimits).where(lte(rateLimits.expiresAt, now)).run();

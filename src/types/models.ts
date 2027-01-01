@@ -213,14 +213,10 @@ export interface UserSettings {
   preferredInstrument: Role;
   autoplayEnabled: boolean;
   autoplayTimeout: number;
-  volume: number;
-  playbackSpeed: number;
 }
 
 export const DEFAULT_USER_SETTINGS: UserSettings = {
   preferredInstrument: 'Guitar',
   autoplayEnabled: true,
   autoplayTimeout: 5,
-  volume: 100,
-  playbackSpeed: 1.0,
 };

@@ -16,7 +16,7 @@ interface PracticeKeyboardConfig {
   onJumpToStart?: () => void;
 }
 
-/** Global keyboard shortcuts for the player surfaces (PLAN §9.6). */
+/** Global keyboard shortcuts for the player surfaces. */
 export function usePracticeKeyboard(config: PracticeKeyboardConfig) {
   const configRef = useRef(config);
   useEffect(() => {

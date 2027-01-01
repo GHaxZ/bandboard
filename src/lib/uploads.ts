@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm';
 import path from 'path';
 import { ALLOWED_UPLOAD_MIMES } from './constants';
 
-export const UPLOAD_DIR = process.env.UPLOAD_DIR ?? path.join(process.cwd(), 'uploads');
+const UPLOAD_DIR = process.env.UPLOAD_DIR ?? path.join(process.cwd(), 'uploads');
 
 export async function ensureUploadDir(): Promise<void> {
   await mkdir(UPLOAD_DIR, { recursive: true, mode: 0o700 });

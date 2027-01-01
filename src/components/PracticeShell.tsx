@@ -206,7 +206,7 @@ export function PracticeShell({
   useIframeFocusGuard();
 
   // Reset store on unmount only (mount-side reset would wipe markers that
-  // usePracticeControls just hydrated). See engine-audit finding E1.
+  // usePracticeControls just hydrated).
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const reset = usePlayerStore((s) => s.reset);
   useEffect(() => {

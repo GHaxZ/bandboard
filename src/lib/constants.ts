@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Instrument roles — single source of truth (PLAN §8.2)
+// Instrument roles — single source of truth
 // ---------------------------------------------------------------------------
 export const INSTRUMENT_ROLES = [
   'Guitar',
@@ -77,7 +77,7 @@ export const VOTE_SELECTION_MIN = 1;
 export const MAX_COMMENT_LENGTH = 1000;
 
 // ---------------------------------------------------------------------------
-// Progress statuses — single source of truth (PLAN §8.1)
+// Progress statuses — single source of truth
 // Emerald/Purple SWAPPED per user request:
 //   Ready to Play = Emerald, Mastered = Purple
 // ---------------------------------------------------------------------------
@@ -129,7 +129,7 @@ export function progressStatusMeta(id: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Magic numbers (PLAN §8)
+// Magic numbers
 // ---------------------------------------------------------------------------
 export const AUTOPLAY_TIMEOUT_MIN = 1;
 export const AUTOPLAY_TIMEOUT_MAX = 60;
@@ -139,7 +139,6 @@ export const MAX_MARKERS = 9;
 
 export const SPEED_MIN = 50;
 export const SPEED_MAX = 200;
-export const SPEED_DEFAULT = 100;
 
 export const YT_SYNC_DRIFT_MS = 150; // re-align inactive player beyond this drift
 export const YT_SYNC_INTERVAL_MS = 500;
@@ -153,7 +152,7 @@ export const NO_VIDEO_SKIP_MS = 4000;
 export const NO_VIDEO_SENTINEL = 'none';
 
 // ---------------------------------------------------------------------------
-// Custom tracks — uploads, alignment, DAW view (PLAN §22.1)
+// Custom tracks — uploads, alignment, DAW view
 // ---------------------------------------------------------------------------
 export const ALLOWED_UPLOAD_MIMES = [
   'audio/mpeg',

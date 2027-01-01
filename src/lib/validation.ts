@@ -38,12 +38,6 @@ export function validateUserSettings(s: Record<string, unknown>): string | null 
   if (s.autoplayEnabled !== undefined && typeof s.autoplayEnabled !== 'boolean') {
     return 'autoplayEnabled must be a boolean';
   }
-  if (s.volume !== undefined && (typeof s.volume !== 'number' || !Number.isFinite(s.volume))) {
-    return 'volume must be a number';
-  }
-  if (s.playbackSpeed !== undefined && (typeof s.playbackSpeed !== 'number' || !Number.isFinite(s.playbackSpeed))) {
-    return 'playbackSpeed must be a number';
-  }
   if (s.autoplayTimeout !== undefined && (typeof s.autoplayTimeout !== 'number' || !Number.isFinite(s.autoplayTimeout))) {
     return 'autoplayTimeout must be a number';
   }

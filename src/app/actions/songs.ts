@@ -25,7 +25,7 @@ import { assertCapacity } from "@/lib/capacity";
 import { mapSong } from "@/lib/serialize";
 
 // ---------------------------------------------------------------------------
-// Ingest (PLAN §14)
+// Ingest
 // ---------------------------------------------------------------------------
 /** Check for a duplicate song (case-insensitive, by type). */
 async function findDuplicate(
@@ -442,7 +442,7 @@ export async function updateRoleGroupVideo(
 }
 
 // ---------------------------------------------------------------------------
-// Lazy YouTube media load (PLAN §14.5)
+// Lazy YouTube media load
 // ---------------------------------------------------------------------------
 export async function lazyLoadTrackMedia(
   roleGroupId: string
@@ -531,7 +531,7 @@ export async function searchYouTubeVideosAction(
 }
 
 // ---------------------------------------------------------------------------
-// Refresh metadata for legacy rows (PLAN §7.2)
+// Refresh metadata for legacy rows
 // ---------------------------------------------------------------------------
 export async function refreshSongMetadata(
   songId: string

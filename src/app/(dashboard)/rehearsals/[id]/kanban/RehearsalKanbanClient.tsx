@@ -13,7 +13,7 @@ import type { RehearsalDetails, ProgressMap } from "@/types/models";
 import { DEFAULT_PROGRESS } from "@/types/models";
 import type { Role, ProgressStatus } from "@/lib/constants";
 
-// DnD is client-only; avoid SSR hydration mismatch (PLAN §3.5 r).
+// DnD is client-only; avoid SSR hydration mismatch.
 const KanbanBoard = dynamic(
   () => import("@/components/KanbanBoard").then((m) => m.KanbanBoard),
   { ssr: false, loading: () => null }

@@ -1,6 +1,6 @@
 import { limitedText } from "./http-response";
 // ---------------------------------------------------------------------------
-// iTunes album art (PLAN §14 step 3)
+// iTunes album art
 // ---------------------------------------------------------------------------
 export async function fetchAlbumArt(
   artist: string,
@@ -28,7 +28,7 @@ export async function fetchAlbumArt(
 }
 
 // ---------------------------------------------------------------------------
-// Genius lyrics URL (PLAN §14 step 4)
+// Genius lyrics URL
 // ---------------------------------------------------------------------------
 const GENIUS_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';

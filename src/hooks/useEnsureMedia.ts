@@ -16,7 +16,7 @@ interface UseEnsureMediaOpts {
 
 /**
  * Trigger a one-shot lazy YouTube lookup for a role group missing its media
- * links (PLAN §9.8). Safe to call on every render; the module set + guards
+ * links. Safe to call on every render; the module set + guards
  * make it idempotent. Returns true while the lookup is in flight.
  */
 export function useEnsureMedia({

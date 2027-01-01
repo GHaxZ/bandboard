@@ -36,7 +36,7 @@ function parseViews(text: string): number {
 }
 
 // ---------------------------------------------------------------------------
-// Scrape path (PLAN §14.6)
+// Scrape path
 // ---------------------------------------------------------------------------
 /* eslint-disable @typescript-eslint/no-explicit-any */
 async function scrapeYouTube(query: string): Promise<YouTubeVideo[]> {
@@ -143,7 +143,7 @@ function parseYtInitialData(html: string, startIndex: number): YouTubeVideo[] {
 }
 
 // ---------------------------------------------------------------------------
-// Official API path (PLAN §14.6)
+// Official API path
 // ---------------------------------------------------------------------------
 async function apiYouTube(query: string, apiKey: string): Promise<YouTubeVideo[]> {
   try {
