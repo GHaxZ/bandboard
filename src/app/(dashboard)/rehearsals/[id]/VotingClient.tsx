@@ -39,6 +39,7 @@ import type {
 } from "@/types/models";
 import type { Role } from "@/lib/constants";
 import { formatTimeLeft, neighborId } from "@/lib/utils";
+import { navigateWithGuard } from "@/stores/save-bar-store";
 
 interface VotingClientProps {
   rehearsalId: string;
@@ -155,9 +156,10 @@ export function VotingClient({
   }, [searchParams, state.candidates, pathname, router]);
 
   function handleSelectSong(songId: string) {
+    if (songId === activeSongId) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("song", songId);
-    router.replace(`${pathname}?${params.toString()}`);
+    navigateWithGuard(() => router.replace(`${pathname}?${params.toString()}`));
   }
 
   function patchCandidate(songId: string, patch: Partial<VotingCandidate>) {

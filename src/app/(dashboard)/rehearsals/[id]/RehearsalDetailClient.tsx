@@ -22,6 +22,7 @@ import { getProgressMap } from "@/app/actions/user";
 import type { RehearsalDetails, Song, ProgressMap } from "@/types/models";
 import type { Role } from "@/lib/constants";
 import { neighborId } from "@/lib/utils";
+import { navigateWithGuard } from "@/stores/save-bar-store";
 
 interface RehearsalDetailClientProps {
   rehearsalId: string;
@@ -86,9 +87,10 @@ export function RehearsalDetailClient({
   }, [searchParams, rehearsalDetails.rehearsalSongs, pathname, router]);
 
   function handleSelectSong(songId: string) {
+    if (songId === activeSongId) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("song", songId);
-    router.replace(`${pathname}?${params.toString()}`);
+    navigateWithGuard(() => router.replace(`${pathname}?${params.toString()}`));
   }
 
   // Trash in the list or the song-info pane opens a confirm dialog (same

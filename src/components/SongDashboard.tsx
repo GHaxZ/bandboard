@@ -254,7 +254,7 @@ export function SongDashboard({
           form.append("role", rg?.role ?? "Other");
           form.append("label", draft.file.name.replace(/\.[^.]+$/, ""));
           form.append("file", draft.file);
-          form.append("kind", "artifact");
+          form.append("kind", type);
           const res = await fetch("/api/uploads", { method: "POST", body: form });
           if (!res.ok) {
             const errData = await res.json().catch(() => ({}));
@@ -290,15 +290,22 @@ export function SongDashboard({
       : null
   );
 
-  // Revoke any leftover blob URLs on unmount.
+  // Drafts belong to one song. Sessions reuse this component when the song
+  // changes, so drop them then (and on unmount) instead of saving them to the
+  // next song.
+  const mediaDraftsRef = useRef(mediaDrafts);
+  useEffect(() => {
+    mediaDraftsRef.current = mediaDrafts;
+  });
   useEffect(() => {
     return () => {
-      for (const d of Object.values(mediaDrafts)) {
+      for (const d of Object.values(mediaDraftsRef.current)) {
         if (d.kind === "custom") URL.revokeObjectURL(d.previewUrl);
       }
+      setMediaDrafts({});
+      setVideoSelectorState(null);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [song.id]);
 
   const [isLazyLoading, setIsLazyLoading] = useState(false);
   const [lazyLoadedTrackId, setLazyLoadedTrackId] = useState<string | null>(null);
@@ -836,19 +843,6 @@ export function SongDashboard({
                     }
                   />
                 </div>
-
-                <PracticeLogCard
-                  songId={song.id}
-                  initialStatus={initialProgress?.status}
-                  initialNotes={initialProgress?.notes ?? ""}
-                  initialSpeed={initialProgress?.speed}
-                  onSaveSuccess={async () => {
-                    await reloadProgress();
-                    onRefresh();
-                  }}
-                  className="mt-6 border-border/60 bg-background/60"
-                  showPrivateIndicator
-                />
               </TabsContent>
             );
           })}
@@ -944,6 +938,22 @@ export function SongDashboard({
             </TabsContent>
           )}
         </Tabs>
+
+        {/* One log per song, so it lives outside the instrument tabs: inactive
+            tabs unmount and would take unsaved notes with them. */}
+        <PracticeLogCard
+          key={song.id}
+          songId={song.id}
+          initialStatus={initialProgress?.status}
+          initialNotes={initialProgress?.notes ?? ""}
+          initialSpeed={initialProgress?.speed}
+          onSaveSuccess={async () => {
+            await reloadProgress();
+            onRefresh();
+          }}
+          className="mt-6 border-border/60 bg-background/60"
+          showPrivateIndicator
+        />
       </CardContent>
 
       {videoSelectorState &&
