@@ -74,9 +74,8 @@ export function useMultiStemPracticeEngine({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // ponytail: practice mode always starts from zero — discard any startOffset.
   const player = useMultiTrackPlayer({
-    tracks: tracks.map((t) => ({ ...t, startOffset: 0 })),
+    tracks,
     mutedTrackIds,
     soloTrackIds: new Set(),
   });
