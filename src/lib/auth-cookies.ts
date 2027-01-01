@@ -1,8 +1,10 @@
-/** Require HTTPS in production while supporting local HTTP development. */
+import { requiresHttps } from './security-headers';
+
+/** Require HTTPS in production unless APP_ORIGIN is explicitly http://. */
 export function authCookieOptions() {
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: requiresHttps(),
     sameSite: 'lax' as const,
     path: '/',
   };

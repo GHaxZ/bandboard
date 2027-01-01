@@ -1,4 +1,8 @@
-export function contentSecurityPolicy(nonce: string, production: boolean): string {
+/** An explicit http:// APP_ORIGIN opts a trusted local network out of HTTPS. */
+export function requiresHttps(): boolean {
+  return process.env.NODE_ENV === 'production' && !process.env.APP_ORIGIN?.startsWith('http://');
+}
+export function contentSecurityPolicy(nonce: string, production: boolean, https = production): string {
   return [
     "default-src 'self'",
     `script-src 'self' ${production ? `'nonce-${nonce}' 'strict-dynamic'` : "'unsafe-inline' 'unsafe-eval'"} https://www.youtube.com https://s.ytimg.com`,
@@ -9,6 +13,6 @@ export function contentSecurityPolicy(nonce: string, production: boolean): strin
     "media-src 'self' blob:",
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
-    ...(production ? ['upgrade-insecure-requests'] : []),
+    ...(https ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
 }

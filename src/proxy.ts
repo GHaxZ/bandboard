@@ -1,7 +1,7 @@
-import { contentSecurityPolicy } from '@/lib/security-headers';
+import { contentSecurityPolicy, requiresHttps } from '@/lib/security-headers';
 import { authCookieOptions } from '@/lib/auth-cookies';
 import { NextRequest, NextResponse } from 'next/server';
-import { SESSION_MAX_AGE, UID_COOKIE, SESSION_COOKIE } from '@/lib/constants';
+import { DEVICE_MAX_AGE, UID_COOKIE, SESSION_COOKIE } from '@/lib/constants';
 
 function isStaticAsset(pathname: string): boolean {
   return (
@@ -29,7 +29,7 @@ export async function proxy(req: NextRequest) {
   }
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const csp = contentSecurityPolicy(nonce, process.env.NODE_ENV === 'production');
+  const csp = contentSecurityPolicy(nonce, process.env.NODE_ENV === 'production', requiresHttps());
   const forwarded = new Headers(req.headers);
   forwarded.set('x-nonce', nonce);
   forwarded.set('content-security-policy', csp);
@@ -47,7 +47,7 @@ export async function proxy(req: NextRequest) {
     uid = crypto.randomUUID();
     res.cookies.set(UID_COOKIE, uid, {
       ...authCookieOptions(),
-      maxAge: SESSION_MAX_AGE,
+      maxAge: DEVICE_MAX_AGE,
     });
   }
 

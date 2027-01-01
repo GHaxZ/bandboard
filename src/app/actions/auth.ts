@@ -9,9 +9,10 @@ import { sessions, users, userSettings, userSongProgress, rehearsalVotes, commen
 import { requireMutation, sessionDigest, startSession, AuthError } from '@/lib/auth';
 import { hashPassword, verifyPassword, validateNewPassword, validPasswordInput,
   needsPasswordRehash, upgradePasswordHash, secretEqual, PasswordBusyError } from '@/lib/passwords';
-import { getClientKey, reserveLoginAttempt, clearLoginAttempts, reserveRegistrationAttempt, rateLimit } from '@/lib/rate-limit';
+import { getClientKey, reserveLoginAttempt, clearLoginAttempts, reserveRegistrationAttempt, rememberDevice, rateLimit } from '@/lib/rate-limit';
+import { authCookieOptions } from '@/lib/auth-cookies';
 import { assertCapacity } from '@/lib/capacity';
-import { UID_COOKIE, SESSION_COOKIE, RATE_LIMITS, INPUT_LIMITS } from '@/lib/constants';
+import { UID_COOKIE, SESSION_COOKIE, DEVICE_MAX_AGE, RATE_LIMITS, INPUT_LIMITS } from '@/lib/constants';
 
 const USERNAME_RE = /^[a-zA-Z0-9_-]{3,32}$/;
 type Result = { success: boolean; error?: string };
@@ -20,6 +21,12 @@ function failure(error: unknown): Result {
   if (error instanceof Error && error.message.includes('UNIQUE')) return { success: false, error: 'That username is already taken.' };
   console.error('Account action failed:', error);
   return { success: false, error: 'Something went wrong' };
+}
+/** Keep the device cookie alive as long as the record that trusts it. */
+async function trustDevice(device: string, username: string): Promise<void> {
+  if (device === 'unknown') return;
+  rememberDevice(device, username);
+  (await cookies()).set(UID_COOKIE, device, { ...authCookieOptions(), maxAge: DEVICE_MAX_AGE });
 }
 export async function getRegistrationStatus(): Promise<{ enabled: boolean; inviteRequired: boolean }> {
   const mode = process.env.REGISTRATION_MODE ?? 'invite';
@@ -35,7 +42,7 @@ export async function register(username: string, password: string, confirmPasswo
     if (passwordError) return { success: false, error: passwordError };
     if (password !== confirmPassword) return { success: false, error: 'Passwords do not match.' };
     const { device, source } = await getClientKey();
-    if (!reserveRegistrationAttempt(device, source)) return { success: false, error: 'Too many attempts. Try again later.' };
+    if (!reserveRegistrationAttempt(device, source, status.inviteRequired)) return { success: false, error: 'Too many attempts. Try again later.' };
     if (status.inviteRequired && (typeof inviteCode !== 'string' || inviteCode.length > 1024 ||
       !secretEqual(process.env.BAND_SECRET!, inviteCode))) {
       return { success: false, error: 'Incorrect band invite code.' };
@@ -47,6 +54,7 @@ export async function register(username: string, password: string, confirmPasswo
       tx.insert(users).values({ id, username: name, passwordHash, createdAt: Date.now() }).run();
     }, { behavior: 'immediate' });
     await startSession(id, passwordHash);
+    await trustDevice(device, name);
     return { success: true };
   } catch (error) { return failure(error); }
 }
@@ -61,6 +69,7 @@ export async function login(username: string, password: string): Promise<Result>
     const newHash = needsPasswordRehash(row.passwordHash) ? await upgradePasswordHash(password) : undefined;
     await startSession(row.id, row.passwordHash, { newHash });
     clearLoginAttempts(device, name);
+    await trustDevice(device, name);
     return { success: true };
   } catch (error) { return failure(error); }
 }

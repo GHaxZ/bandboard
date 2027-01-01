@@ -222,6 +222,7 @@ export const SESSION_TOUCH_MS = 5 * 60 * 1000;
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 1024;
 /** Advisory device identifier for throttling; never selects an account. */
+export const DEVICE_MAX_AGE = 60 * 60 * 24 * 180;
 export const UID_COOKIE = 'bandboard_uid';
 /** Session token → sessions table row. */
 export const SESSION_COOKIE = 'bandboard_session';
@@ -236,6 +237,8 @@ export const RATE_LIMITS = {
   scrape: { max: 20, windowMs: 60 * 1000 },
   /** Registration attempts per device. */
   register: { max: 5, windowMs: 10 * 60 * 1000 },
+  /** Invite code checks across all devices; clearing cookies does not reset it. */
+  invite: { max: 30, windowMs: 10 * 60 * 1000 },
   mutations: { max: 120, windowMs: 60 * 1000 },
   comments: { max: 10, windowMs: 60 * 1000 },
   password: { max: 5, windowMs: 10 * 60 * 1000 },
@@ -280,8 +283,10 @@ export const RESOURCE_LIMITS = {
   userStorageBytes: 2 * 1024 ** 3,
   uploadWindowBytes: 512 * 1024 ** 2,
   uploads: 2, userUploads: 1,
-  uploadTimeoutMs: 120_000,
-  uploadLeaseMs: 180_000,
+  // Just under Node's own five-minute request limit, so slow uploads get a
+  // readable error. The lease must outlive the upload.
+  uploadTimeoutMs: 280_000,
+  uploadLeaseMs: 360_000,
   freeDiskBytes: 512 * 1024 ** 2,
   streams: 50, userStreams: 3, streamLeaseMs: 90_000,
 } as const;
