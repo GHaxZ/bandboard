@@ -61,3 +61,35 @@ describe('stem upload', () => {
     expect(db.select().from(customTracks).all()).toHaveLength(before);
   });
 });
+
+function mediaRequest(kind: string, file: File) {
+  const form = new FormData();
+  form.set('songId', 'original');
+  form.set('role', 'Guitar');
+  form.set('kind', kind);
+  form.set('file', file);
+  return new Request('http://localhost/api/uploads', { method: 'POST', headers: { origin: 'http://localhost' }, body: form });
+}
+function mp4() {
+  const buf = Buffer.alloc(64); buf.writeUInt32BE(24, 0); buf.write('ftypisom', 4); buf.write('isomiso2', 16);
+  return new File([buf], 'lesson.mp4', { type: 'video/mp4' });
+}
+
+describe('cover media upload', () => {
+  // The media dialog sends its slot name as the kind.
+  it.each(['backing', 'tab'])('accepts audio and video for the %s slot', async (kind) => {
+    const audio = await POST(mediaRequest(kind, new File([wav()], 'take.wav', { type: 'audio/wav' })));
+    expect(audio.status).toBe(200);
+    expect((await audio.json()).track).toMatchObject({ songId: 'original', role: 'Guitar', isVideo: false });
+    const video = await POST(mediaRequest(kind, mp4()));
+    expect(video.status).toBe(200);
+    expect((await video.json()).track).toMatchObject({ isVideo: true });
+  });
+
+  it('rejects unknown kinds and video stems before saving a file', async () => {
+    const before = db.select().from(customTracks).all().length;
+    expect((await POST(mediaRequest('artifact', new File([wav()], 'take.wav', { type: 'audio/wav' })))).status).toBe(400);
+    expect((await POST(mediaRequest('stem', mp4()))).status).toBe(400);
+    expect(db.select().from(customTracks).all()).toHaveLength(before);
+  });
+});
