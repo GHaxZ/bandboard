@@ -1,30 +1,23 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { cn, getAlternativeLinks } from "@/lib/utils";
-import { toast } from "sonner";
-import { useSaveBar } from "@/hooks/use-save-bar";
-import {
-  updateRoleGroupVideo,
-  updateRoleGroupCustomArtifact,
-  removeRoleGroupCustomArtifact,
-  lazyLoadTrackMedia,
-  refreshSongMetadata,
-} from "@/app/actions/songs";
+import { useEffect, useState } from "react";
+import { Music, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { OTHER_TAB, useActiveRoleTab } from "@/hooks/useActiveRoleTab";
+import { useMediaDrafts } from "@/hooks/useMediaDrafts";
+import { useSongMediaLookup } from "@/hooks/useSongMediaLookup";
 import { useSongProgress } from "@/hooks/useSongProgress";
-import { VideoSelector, type MediaDraft } from "./VideoSelector";
-import { YouTubePreview } from "./YouTubePreview";
-import { CustomMediaPreview } from "./CustomMediaPreview";
-import { PracticeLogCard } from "./PracticeLogCard";
-import { PracticeButton } from "./PracticeButton";
-import { getCoverArtUrl } from "./CoverArt";
-import { Music, Play, Video, ExternalLink, Info, Trash2, FileText, Loader2, ChevronDown } from "lucide-react";
-import { getYouTubeId } from "@/lib/youtube";
-import { NO_VIDEO_SENTINEL } from "@/lib/constants";
+import { getStoredMedia, type MediaType } from "@/lib/role-media";
 import type { Song } from "@/types/models";
+import { getCoverArtUrl } from "./CoverArt";
+import { PracticeButton } from "./PracticeButton";
+import { PracticeLogCard } from "./PracticeLogCard";
+import { NotationSection } from "./song/NotationSection";
+import { OtherInstruments } from "./song/OtherInstruments";
+import { RoleMediaPanels } from "./song/RoleMediaPanels";
+import { VideoSelector } from "./VideoSelector";
 
 interface SongDashboardProps {
   song: Song;
@@ -38,128 +31,6 @@ interface SongDashboardProps {
   onRoleChange?: (role: string) => void;
 }
 
-// Module-scoped set so we only attempt lazy-load once per roleGroup per session.
-const attemptedLazy = new Set<string>();
-// Module-scoped set so metadata backfill runs once per song per session.
-const attemptedMetaBackfill = new Set<string>();
-
-function NotationLink({
-  href,
-  icon: Icon,
-  label,
-  className,
-  iconClassName,
-}: {
-  href: string;
-  icon: typeof Music;
-  label: string;
-  className: string;
-  iconClassName: string;
-}) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      className={cn(
-        buttonVariants({ variant: "default", size: "sm" }),
-        "rounded-xl flex items-center gap-1.5 text-xs font-bold py-2 px-3 transition-all",
-        className
-      )}
-    >
-      <Icon className={`w-3.5 h-3.5 ${iconClassName}`} />
-      {label}
-      <ExternalLink className="w-3 h-3 text-muted-foreground" />
-    </a>
-  );
-}
-
-function TuningChip({ tuning }: { tuning: string }) {
-  return (
-    <div className="flex items-center gap-1.5 bg-card border border-border px-2.5 py-1 rounded-lg">
-      <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold">
-        Tuning:
-      </span>
-      <span className="text-xs font-mono font-bold text-muted-foreground tracking-wide">
-        {tuning}
-      </span>
-    </div>
-  );
-}
-
-function MediaPanel({
-  title,
-  icon: Icon,
-  custom,
-  videoId,
-  hasDraft,
-  hasLink,
-  loadingText,
-  emptyText,
-  ctaText,
-  coverArtUrl,
-  isLazyLoading,
-  onOpen,
-}: {
-  title: string;
-  icon: typeof Play;
-  custom: { key: string; src: string; isVideo: boolean; label: string } | null;
-  videoId: string | null;
-  hasDraft: boolean;
-  hasLink: boolean;
-  loadingText: string;
-  emptyText: string;
-  ctaText: string;
-  coverArtUrl: string | null;
-  isLazyLoading: boolean;
-  onOpen: () => void;
-}) {
-  return (
-    <div className="flex flex-col bg-background border border-border rounded-2xl overflow-hidden shadow-lg">
-      <div className="p-4 border-b border-border flex items-center justify-between bg-card/20">
-        <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-          <Icon className="w-3.5 h-3.5 text-muted-foreground" /> {title}
-        </span>
-        <Button
-          size="sm"
-          onClick={onOpen}
-          className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground rounded-xl text-[11px] font-bold h-8"
-        >
-          Change
-        </Button>
-      </div>
-      <div className="flex-1 p-4 flex flex-col justify-center min-h-[220px]">
-        {custom ? (
-          <CustomMediaPreview
-            key={custom.key}
-            src={custom.src}
-            isVideo={custom.isVideo}
-            coverArtUrl={coverArtUrl}
-            label={custom.label}
-          />
-        ) : isLazyLoading && !hasLink && !hasDraft ? (
-          <div className="flex flex-col items-center justify-center py-8">
-            <Loader2 className="w-8 h-8 animate-spin text-primary mb-2" />
-            <p className="text-xs text-muted-foreground">{loadingText}</p>
-          </div>
-        ) : videoId ? (
-          <YouTubePreview videoId={videoId} />
-        ) : (
-          <div className="text-center py-8">
-            <p className="text-xs text-muted-foreground mb-4 font-medium">{emptyText}</p>
-            <Button
-              onClick={onOpen}
-              className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground text-xs rounded-xl"
-            >
-              {ctaText}
-            </Button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
 export function SongDashboard({
   song,
   onRefresh,
@@ -170,293 +41,17 @@ export function SongDashboard({
   activeRole,
   onRoleChange,
 }: SongDashboardProps) {
-  const [activeTrackId, setActiveTrackId] = useState<string>("");
-  const [initializedSongId, setInitializedSongId] = useState<string | null>(null);
-  const [videoSelectorState, setVideoSelectorState] = useState<{
-    isOpen: boolean;
-    trackId: string;
-    type: "backing" | "tab";
-    instrumentName: string;
-  } | null>(null);
-
-  // Staged, unsaved media choices keyed by `${trackId}:${type}`.
-  const [mediaDrafts, setMediaDrafts] = useState<Record<string, MediaDraft>>({});
-  const [isSavingMedia, setIsSavingMedia] = useState(false);
-
-  function setDraft(key: string, next: MediaDraft | null) {
-    setMediaDrafts((prev) => {
-      const old = prev[key];
-      if (
-        old?.kind === "custom" &&
-        next?.kind === "custom" &&
-        old.previewUrl !== next.previewUrl
-      ) {
-        URL.revokeObjectURL(old.previewUrl);
-      }
-      const copy = { ...prev };
-      if (next) copy[key] = next;
-      else delete copy[key];
-      return copy;
-    });
-  }
-
-  function handleDraftChange(
-    trackId: string,
-    type: "backing" | "tab",
-    currentUrl: string | null,
-    currentCustomTrackId: string | null,
-    next: MediaDraft | null
-  ) {
-    const key = `${trackId}:${type}`;
-    // Normalizing a YouTube draft back to the persisted value = no-op.
-    if (
-      next?.kind === "youtube" &&
-      !currentCustomTrackId &&
-      next.url.trim() === (currentUrl ?? "").trim()
-    ) {
-      setDraft(key, null);
-      return;
-    }
-    setDraft(key, next);
-  }
-
-  function revertMediaDrafts() {
-    for (const d of Object.values(mediaDrafts)) {
-      if (d.kind === "custom") URL.revokeObjectURL(d.previewUrl);
-    }
-    setMediaDrafts({});
-  }
-
-  async function flushMediaDrafts() {
-    setIsSavingMedia(true);
-    try {
-      for (const [key, draft] of Object.entries(mediaDrafts)) {
-        const sep = key.lastIndexOf(":");
-        const trackId = key.slice(0, sep);
-        const type = key.slice(sep + 1) as "backing" | "tab";
-        const rg = song.roleGroups.find((g) => g.id === trackId);
-        const boundId = rg
-          ? type === "backing"
-            ? rg.backingCustomTrackId
-            : rg.tabCustomTrackId
-          : null;
-
-        if (draft.kind === "youtube") {
-          const res = await updateRoleGroupVideo(trackId, type, draft.url.trim() || null);
-          if (!res.success) throw new Error(res.error || "Failed to save video link");
-          if (boundId) {
-            const removed = await removeRoleGroupCustomArtifact(trackId, type);
-            if (!removed.success) throw new Error(removed.error || "Failed to remove previous file");
-          }
-        } else if (draft.kind === "custom") {
-          const form = new FormData();
-          form.append("songId", song.id);
-          form.append("role", rg?.role ?? "Other");
-          form.append("label", draft.file.name.replace(/\.[^.]+$/, ""));
-          form.append("file", draft.file);
-          form.append("kind", type);
-          const res = await fetch("/api/uploads", { method: "POST", body: form });
-          if (!res.ok) {
-            const errData = await res.json().catch(() => ({}));
-            throw new Error(errData.error || `Upload failed (${res.status})`);
-          }
-          const data = await res.json();
-          const bind = await updateRoleGroupCustomArtifact(trackId, type, data.track.id);
-          if (!bind.success) throw new Error(bind.error || "Failed to attach file");
-        }
-        setDraft(key, null);
-      }
-      toast.success("Media updated");
-      onRefresh();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Failed to save media");
-      throw e; // stay dirty so Save can be retried
-    } finally {
-      setIsSavingMedia(false);
-    }
-  }
-
-  const hasMediaDrafts = Object.keys(mediaDrafts).length > 0;
-  useSaveBar(
-    "song-media",
-    hasMediaDrafts || isSavingMedia
-      ? {
-          label: "Backing & tab media",
-          isDirty: hasMediaDrafts,
-          isSaving: isSavingMedia,
-          onSave: flushMediaDrafts,
-          onRevert: revertMediaDrafts,
-        }
-      : null
-  );
-
-  // Drafts belong to one song. Sessions reuse this component when the song
-  // changes, so drop them then (and on unmount) instead of saving them to the
-  // next song.
-  const mediaDraftsRef = useRef(mediaDrafts);
-  useEffect(() => {
-    mediaDraftsRef.current = mediaDrafts;
-  });
-  useEffect(() => {
-    return () => {
-      for (const d of Object.values(mediaDraftsRef.current)) {
-        if (d.kind === "custom") URL.revokeObjectURL(d.previewUrl);
-      }
-      setMediaDrafts({});
-      setVideoSelectorState(null);
-    };
-  }, [song.id]);
-
-  const [isLazyLoading, setIsLazyLoading] = useState(false);
-  const [lazyLoadedTrackId, setLazyLoadedTrackId] = useState<string | null>(null);
-  const loadingRef = useRef(false);
-  const isMountedRef = useRef(true);
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
-  const coverArtUrl = getCoverArtUrl(song);
-
-  const [selectedOtherTrackId, setSelectedOtherTrackId] = useState<string>("");
+  const { activeTrackId, setActiveTrackId, selectedOtherTrackId, setSelectedOtherTrackId } =
+    useActiveRoleTab(song, preferredInstrument, activeRole);
+  const { getDraft, stageDraft } = useMediaDrafts(song, onRefresh);
+  const { isLazyLoading } = useSongMediaLookup(song, activeTrackId, onRefresh);
   const { progress: initialProgress, reload: reloadProgress } = useSongProgress(song.id);
 
   const [isNotationExpanded, setIsNotationExpanded] = useState<Record<string, boolean>>({});
-  const lastPreferredRef = useRef(preferredInstrument);
+  const [openSlot, setOpenSlot] = useState<{ roleGroupId: string; type: MediaType } | null>(null);
+  useEffect(() => () => setOpenSlot(null), [song.id]);
 
-  // Sync activeTrackId when activeRole prop changes (URL-driven)
-  useEffect(() => {
-    if (activeRole) {
-      // "other-tab" is a synthetic tab value; the real "Other" roleGroup id
-      // matches no TabsTrigger, so it must never be assigned as activeTrackId.
-      if (activeRole.toLowerCase() === "other") {
-        if (
-          song.roleGroups.some(
-            (rg) => rg.role === "Other" && rg.tracks.length > 0
-          )
-        ) {
-          setActiveTrackId("other-tab");
-        }
-        return;
-      }
-      const matching = song.roleGroups.find(
-        (rg) =>
-          rg.role !== "Other" &&
-          rg.role.toLowerCase() === activeRole.toLowerCase()
-      );
-      if (matching) {
-        setActiveTrackId(matching.id);
-      }
-    }
-  }, [activeRole, song.roleGroups]);
-
-  // Smart initialization on song / preference change
-  useEffect(() => {
-    const standardRoleGroups = song.roleGroups.filter((rg) => rg.role !== "Other");
-    const otherRoleGroup = song.roleGroups.find((rg) => rg.role === "Other");
-    const otherTracks = otherRoleGroup?.tracks || [];
-
-    if (song.id !== initializedSongId || lastPreferredRef.current !== preferredInstrument) {
-      const preferredRole = preferredInstrument || "Guitar";
-
-      if (activeRole) {
-        const matching = song.roleGroups.find(
-          (rg) => rg.role.toLowerCase() === activeRole.toLowerCase()
-        );
-        if (matching) {
-          setActiveTrackId(matching.id);
-          setInitializedSongId(song.id);
-          lastPreferredRef.current = preferredInstrument;
-          return;
-        } else if (activeRole.toLowerCase() === "other" && otherTracks.length > 0) {
-          setActiveTrackId("other-tab");
-          setSelectedOtherTrackId(otherTracks[0].id);
-          setInitializedSongId(song.id);
-          lastPreferredRef.current = preferredInstrument;
-          return;
-        }
-      }
-
-      const matchingRoleGroup = standardRoleGroups.find(
-        (rg) => rg.role.toLowerCase() === preferredRole.toLowerCase()
-      );
-
-      if (matchingRoleGroup) {
-        setActiveTrackId(matchingRoleGroup.id);
-      } else if (standardRoleGroups.length > 0) {
-        setActiveTrackId(standardRoleGroups[0].id);
-      } else if (otherTracks.length > 0) {
-        setActiveTrackId("other-tab");
-        setSelectedOtherTrackId(otherTracks[0].id);
-      }
-      setInitializedSongId(song.id);
-      setLazyLoadedTrackId(null);
-      lastPreferredRef.current = preferredInstrument;
-    } else if (activeTrackId === "other-tab" && !selectedOtherTrackId && otherTracks.length > 0) {
-      setSelectedOtherTrackId(otherTracks[0].id);
-    }
-  }, [song, activeTrackId, selectedOtherTrackId, initializedSongId, preferredInstrument, activeRole]);
-
-  // Lazy-load missing YT media for the active standard role group
-  useEffect(() => {
-    const standardRoleGroups = song.roleGroups.filter((rg) => rg.role !== "Other");
-    const activeRoleGroup = standardRoleGroups.find((rg) => rg.id === activeTrackId);
-
-    if (!activeRoleGroup) return;
-
-    const needsBacking = activeRoleGroup.backingTrackLink === null;
-    const needsTabVideo = activeRoleGroup.tabVideoLink === null;
-
-    if (
-      (needsBacking || needsTabVideo) &&
-      activeRoleGroup.id !== lazyLoadedTrackId &&
-      !isLazyLoading &&
-      !loadingRef.current &&
-      !attemptedLazy.has(activeRoleGroup.id)
-    ) {
-      loadingRef.current = true;
-      setIsLazyLoading(true);
-      attemptedLazy.add(activeRoleGroup.id);
-
-      lazyLoadTrackMedia(activeRoleGroup.id)
-        .then((res) => {
-          loadingRef.current = false;
-          if (!isMountedRef.current) return;
-          setIsLazyLoading(false);
-          setLazyLoadedTrackId(activeRoleGroup.id);
-          if (res.success) onRefresh();
-        })
-        .catch((err) => {
-          loadingRef.current = false;
-          console.error("Lazy loading track media failed:", err);
-          if (isMountedRef.current) {
-            setIsLazyLoading(false);
-            setLazyLoadedTrackId(activeRoleGroup.id);
-          }
-        });
-    }
-  }, [song.roleGroups, activeTrackId, lazyLoadedTrackId, isLazyLoading, onRefresh]);
-
-  // Backfill missing metadata for legacy rows — once per song per session, so
-  // revisits don't burn RATE_LIMITS.scrape when the scrape finds nothing.
-  useEffect(() => {
-    if (
-      song &&
-      !attemptedMetaBackfill.has(song.id) &&
-      (!song.albumArt || !song.lyricsUrl)
-    ) {
-      attemptedMetaBackfill.add(song.id);
-      refreshSongMetadata(song.id)
-        .then((res) => {
-          if (res.success && isMountedRef.current) onRefresh();
-        })
-        .catch((err) => console.error("Metadata refresh failed:", err));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [song.id]);
+  const coverArtUrl = getCoverArtUrl(song);
 
   if (!song.roleGroups || song.roleGroups.length === 0) {
     return (
@@ -479,7 +74,7 @@ export function SongDashboard({
     const rg = song.roleGroups.find((g) => g.id === val);
     if (rg) {
       onRoleChange?.(rg.role);
-    } else if (val === "other-tab") {
+    } else if (val === OTHER_TAB) {
       onRoleChange?.("Other");
     }
   }
@@ -537,7 +132,7 @@ export function SongDashboard({
 
               {otherTracks.length > 0 && (
                 <TabsTrigger
-                  value="other-tab"
+                  value={OTHER_TAB}
                   className="px-4 py-2 text-xs font-bold rounded-xl data-[state=active]:bg-muted data-[state=active]:text-foreground text-muted-foreground border border-transparent data-[state=active]:border-dialog-border hover:text-foreground transition-all cursor-pointer"
                 >
                   Other Instruments
@@ -546,395 +141,38 @@ export function SongDashboard({
             </TabsList>
           </div>
 
-          {standardRoleGroups.map((roleGroup) => {
-            // Draft-aware view state: panels render exactly what Save will
-            // persist, so staging a file/URL/removal updates previews live.
-            const backingDraft = mediaDrafts[`${roleGroup.id}:backing`] ?? null;
-            const tabDraft = mediaDrafts[`${roleGroup.id}:tab`] ?? null;
-
-            const storedBackingUrl =
-              roleGroup.backingTrackLink && roleGroup.backingTrackLink !== NO_VIDEO_SENTINEL
-                ? roleGroup.backingTrackLink
-                : null;
-            const storedTabUrl =
-              roleGroup.tabVideoLink && roleGroup.tabVideoLink !== NO_VIDEO_SENTINEL
-                ? roleGroup.tabVideoLink
-                : null;
-
-            const effBackingUrl =
-              backingDraft?.kind === "youtube" ? backingDraft.url.trim() || null : storedBackingUrl;
-            const effTabUrl =
-              tabDraft?.kind === "youtube" ? tabDraft.url.trim() || null : storedTabUrl;
-
-            const persistedBackingCustom = roleGroup.backingCustomTrackId
-              ? song.customTracks?.find((t) => t.id === roleGroup.backingCustomTrackId)
-              : undefined;
-            const persistedTabCustom = roleGroup.tabCustomTrackId
-              ? song.customTracks?.find((t) => t.id === roleGroup.tabCustomTrackId)
-              : undefined;
-
-            const effBackingCustom = backingDraft?.kind === "custom"
-              ? {
-                  key: backingDraft.previewUrl,
-                  src: backingDraft.previewUrl,
-                  isVideo: backingDraft.file.type.startsWith("video/"),
-                  label: backingDraft.file.name,
+          {standardRoleGroups.map((roleGroup) => (
+            <TabsContent
+              key={roleGroup.id}
+              value={roleGroup.id}
+              className="mt-6 space-y-6 focus-visible:ring-0 focus-visible:outline-none"
+            >
+              <NotationSection
+                song={song}
+                roleGroup={roleGroup}
+                expanded={isNotationExpanded}
+                onToggle={(trackId, isExpanded) =>
+                  setIsNotationExpanded((prev) => ({ ...prev, [trackId]: isExpanded }))
                 }
-              : !backingDraft && persistedBackingCustom
-                ? {
-                    key: persistedBackingCustom.id,
-                    src: `/api/uploads/${persistedBackingCustom.id}`,
-                    isVideo: persistedBackingCustom.isVideo,
-                    label: persistedBackingCustom.label,
-                  }
-                : null;
-            const effTabCustom = tabDraft?.kind === "custom"
-              ? {
-                  key: tabDraft.previewUrl,
-                  src: tabDraft.previewUrl,
-                  isVideo: tabDraft.file.type.startsWith("video/"),
-                  label: tabDraft.file.name,
-                }
-              : !tabDraft && persistedTabCustom
-                ? {
-                    key: persistedTabCustom.id,
-                    src: `/api/uploads/${persistedTabCustom.id}`,
-                    isVideo: persistedTabCustom.isVideo,
-                    label: persistedTabCustom.label,
-                  }
-                : null;
-
-            const effBackingVideoId = effBackingUrl ? getYouTubeId(effBackingUrl) : null;
-            const effTabVideoId = effTabUrl ? getYouTubeId(effTabUrl) : null;
-
-            return (
-              <TabsContent
-                key={roleGroup.id}
-                value={roleGroup.id}
-                className="mt-6 space-y-6 focus-visible:ring-0 focus-visible:outline-none"
-              >
-                {/* Notation & Sheets */}
-                <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
-                  <div>
-                    <h4 className="font-heading font-bold text-sm text-muted-foreground flex items-center gap-1.5">
-                      <Music className="w-4 h-4 text-muted-foreground" />{" "}
-                      {roleGroup.role === "Vocals" ? "Lyrics" : "Notation & Sheets"}
-                    </h4>
-                    <p className="text-xs text-muted-foreground mt-1 font-medium">
-                      {roleGroup.role === "Vocals"
-                        ? "Select a vocalist track to open lyrics reference."
-                        : "Select a track representation below to open notation."}
-                    </p>
-                  </div>
-
-                  <div className="space-y-3">
-                    {roleGroup.tracks.map((track, idx) => {
-                      const isMultiple = roleGroup.tracks.length > 1;
-                      const isExpanded =
-                        !isMultiple || (isNotationExpanded[track.id] ?? idx === 0);
-                      const links = getAlternativeLinks(track.tabLink);
-
-                      return (
-                        <div
-                          key={track.id}
-                          className="bg-background/60 border border-border rounded-2xl overflow-hidden transition-all duration-200"
-                        >
-                          {isMultiple ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setIsNotationExpanded((prev) => ({
-                                  ...prev,
-                                  [track.id]: !isExpanded,
-                                }))
-                              }
-                              className="w-full text-left p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-card/40 transition-colors cursor-pointer"
-                            >
-                              <div className="flex flex-col gap-0.5">
-                                <span className="text-xs font-heading font-bold text-foreground">
-                                  {track.instrumentName}{" "}
-                                  {track.details ? `— ${track.details}` : ""}
-                                </span>
-                                <span className="text-[11px] text-muted-foreground font-medium">
-                                  Track {idx + 1}
-                                </span>
-                              </div>
-
-                              <div className="flex items-center gap-3.5">
-                                {(roleGroup.role === "Guitar" || roleGroup.role === "Bass") && (
-                                  <TuningChip tuning={track.tuning} />
-                                )}
-                                <ChevronDown
-                                  className={cn(
-                                    "w-4 h-4 text-muted-foreground transition-transform duration-200",
-                                    isExpanded && "rotate-180"
-                                  )}
-                                />
-                              </div>
-                            </button>
-                          ) : (
-                            <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/60">
-                              <div>
-                                <span className="text-xs font-heading font-bold text-foreground">
-                                  {track.instrumentName}{" "}
-                                  {track.details ? `— ${track.details}` : ""}
-                                </span>
-                              </div>
-                              {(roleGroup.role === "Guitar" || roleGroup.role === "Bass") && (
-                                <TuningChip tuning={track.tuning} />
-                              )}
-                            </div>
-                          )}
-
-                          {isExpanded && (
-                            <div className={cn("px-4 pb-4 space-y-3", !isMultiple && "pt-4")}>
-                              {isMultiple && <div className="border-t border-border/60 my-2" />}
-                              <div className="flex flex-wrap gap-2.5 pt-1">
-                                {roleGroup.role === "Guitar" || roleGroup.role === "Bass" ? (
-                                  <>
-                                    <NotationLink
-                                      href={links.tab}
-                                      icon={Music}
-                                      label="Interactive Tab"
-                                      className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground"
-                                      iconClassName="text-primary"
-                                    />
-                                    <NotationLink
-                                      href={links.sheet}
-                                      icon={FileText}
-                                      label="Sheet Music"
-                                      className="bg-accent-soft hover:bg-accent-strong border border-ring/40 text-foreground"
-                                      iconClassName="text-role-keys"
-                                    />
-                                    <NotationLink
-                                      href={links.chords}
-                                      icon={FileText}
-                                      label="Chords Sheet"
-                                      className="bg-success/10 hover:bg-success/20 border border-success/40 text-foreground"
-                                      iconClassName="text-role-bass"
-                                    />
-                                  </>
-                                ) : roleGroup.role === "Piano/Keyboard" ? (
-                                  <>
-                                    <NotationLink
-                                      href={links.sheet}
-                                      icon={FileText}
-                                      label="Sheet Music"
-                                      className="bg-accent-soft hover:bg-accent-strong border border-ring/40 text-foreground"
-                                      iconClassName="text-role-keys"
-                                    />
-                                    <NotationLink
-                                      href={links.chords}
-                                      icon={FileText}
-                                      label="Chords Sheet"
-                                      className="bg-success/10 hover:bg-success/20 border border-success/40 text-foreground"
-                                      iconClassName="text-role-bass"
-                                    />
-                                  </>
-                                ) : roleGroup.role === "Vocals" ? (
-                                  <>
-                                    <NotationLink
-                                      href={
-                                        song.lyricsUrl ||
-                                        `https://genius.com/search?q=${encodeURIComponent(
-                                          song.artist + " " + song.title
-                                        )}`
-                                      }
-                                      icon={FileText}
-                                      label="Open Lyrics"
-                                      className="bg-role-drums/10 hover:bg-role-drums/20 border-role-drums/40 text-foreground"
-                                      iconClassName="text-role-drums"
-                                    />
-                                    <NotationLink
-                                      href={links.tab}
-                                      icon={Music}
-                                      label="Interactive Tab"
-                                      className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground"
-                                      iconClassName="text-primary"
-                                    />
-                                  </>
-                                ) : (
-                                  <NotationLink
-                                    href={links.tab}
-                                    icon={Music}
-                                    label="Interactive Tab"
-                                    className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground"
-                                    iconClassName="text-primary"
-                                  />
-                                )}
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Backing Track & Video Lessons */}
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                  {/* Backing Track */}
-                  <MediaPanel
-                    title={
-                      roleGroup.role === "Vocals"
-                        ? "Backing Track (Instrumental)"
-                        : "Backing Track"
-                    }
-                    icon={Play}
-                    custom={effBackingCustom}
-                    videoId={effBackingVideoId}
-                    hasDraft={!!backingDraft}
-                    hasLink={!!roleGroup.backingTrackLink}
-                    loadingText="Searching YouTube backing track..."
-                    emptyText="No backing track link found."
-                    ctaText="Search Backing Track"
-                    coverArtUrl={coverArtUrl}
-                    isLazyLoading={isLazyLoading}
-                    onOpen={() =>
-                      setVideoSelectorState({
-                        isOpen: true,
-                        trackId: roleGroup.id,
-                        type: "backing",
-                        instrumentName: roleGroup.role,
-                      })
-                    }
-                  />
-
-                  {/* Tab/Reference Video */}
-                  <MediaPanel
-                    title={
-                      roleGroup.role === "Vocals"
-                        ? "Original Song (Vocal Reference)"
-                        : roleGroup.role === "Piano/Keyboard"
-                          ? "Video Lesson / Cover"
-                          : "Tab Video Lesson"
-                    }
-                    icon={Video}
-                    custom={effTabCustom}
-                    videoId={effTabVideoId}
-                    hasDraft={!!tabDraft}
-                    hasLink={!!roleGroup.tabVideoLink}
-                    loadingText={
-                      roleGroup.role === "Vocals"
-                        ? "Searching original song..."
-                        : "Searching YouTube lesson..."
-                    }
-                    emptyText={
-                      roleGroup.role === "Vocals"
-                        ? "No video reference found."
-                        : "No video lesson or cover found."
-                    }
-                    ctaText={
-                      roleGroup.role === "Vocals"
-                        ? "Search Original Song"
-                        : roleGroup.role === "Piano/Keyboard"
-                          ? "Search Video Lesson"
-                          : "Search Tab Video"
-                    }
-                    coverArtUrl={coverArtUrl}
-                    isLazyLoading={isLazyLoading}
-                    onOpen={() =>
-                      setVideoSelectorState({
-                        isOpen: true,
-                        trackId: roleGroup.id,
-                        type: "tab",
-                        instrumentName: roleGroup.role,
-                      })
-                    }
-                  />
-                </div>
-              </TabsContent>
-            );
-          })}
+              />
+              <RoleMediaPanels
+                song={song}
+                roleGroup={roleGroup}
+                getDraft={getDraft}
+                coverArtUrl={coverArtUrl}
+                isLazyLoading={isLazyLoading}
+                onOpen={(type) => setOpenSlot({ roleGroupId: roleGroup.id, type })}
+              />
+            </TabsContent>
+          ))}
 
           {otherTracks.length > 0 && (
-            <TabsContent value="other-tab" className="mt-6 focus-visible:ring-0 focus-visible:outline-none">
-              {(() => {
-                const currentOtherTrack =
-                  otherTracks.find((t) => t.id === selectedOtherTrackId) || otherTracks[0];
-                const links = getAlternativeLinks(currentOtherTrack.tabLink);
-
-                return (
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                    <div className="md:col-span-1 space-y-2">
-                      <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">
-                        Select Instrument
-                      </span>
-                      <div className="flex md:flex-col overflow-x-auto gap-2 pb-2 md:pb-0 scrollbar-none">
-                        {otherTracks.map((track) => {
-                          const isSelected = track.id === currentOtherTrack.id;
-                          return (
-                            <Button
-                              key={track.id}
-                              variant={isSelected ? "default" : "outline"}
-                              onClick={() => setSelectedOtherTrackId(track.id)}
-                              className={cn(
-                                "rounded-xl justify-start text-xs font-bold w-full h-10 px-3 transition-all shrink-0 cursor-pointer",
-                                isSelected
-                                  ? "bg-muted text-foreground border border-dialog-border"
-                                  : "border-border bg-background/40 text-muted-foreground hover:bg-muted hover:text-foreground"
-                              )}
-                            >
-                              {track.instrumentName}
-                            </Button>
-                          );
-                        })}
-                      </div>
-                    </div>
-
-                    <div className="md:col-span-3 space-y-6">
-                      <div className="bg-background border border-border rounded-2xl p-4 flex items-center justify-between">
-                        <div className="flex-1">
-                          <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold block">
-                            Equipment / Role Info
-                          </span>
-                          <span className="text-sm font-semibold text-foreground block mt-0.5 leading-relaxed whitespace-normal">
-                            {currentOtherTrack.details || `Role: ${otherRoleGroup?.role ?? "Other"}`}
-                          </span>
-                        </div>
-                        <div className="h-10 w-10 rounded-xl bg-card border border-border flex items-center justify-center flex-shrink-0 ml-2">
-                          <Info className="w-4 h-4 text-muted-foreground" />
-                        </div>
-                      </div>
-
-                      <div className="bg-card border border-border rounded-2xl p-5 space-y-4">
-                        <div>
-                          <h4 className="font-heading font-bold text-sm text-muted-foreground flex items-center gap-1.5">
-                            <Music className="w-4 h-4 text-muted-foreground" /> Notation &amp; Sheets
-                          </h4>
-                          <p className="text-xs text-muted-foreground mt-1 font-medium">
-                            Open the interactive sheet music or tab representation.
-                          </p>
-                        </div>
-                        <div className="flex flex-wrap gap-3">
-                          <a
-                            href={links.tab}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={cn(
-                              buttonVariants({ variant: "default", size: "default" }),
-                              "bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground rounded-xl shadow-md flex items-center gap-1.5 px-4 py-2.5 text-xs font-bold transition-all cursor-pointer"
-                            )}
-                          >
-                            <Music className="w-3.5 h-3.5 text-primary" />
-                            Open Interactive Tab
-                            <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                          </a>
-                        </div>
-                      </div>
-
-                      <div className="bg-background border border-border rounded-2xl p-6 text-center text-muted-foreground">
-                        <Info className="w-8 h-8 mx-auto mb-2 text-muted-foreground/40" />
-                        <h5 className="font-semibold text-sm text-foreground">Non-Standard Instrument</h5>
-                        <p className="text-xs mt-1">
-                          Backing tracks and video lessons are not automated for non-standard
-                          instruments. Use the interactive notation tab above.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })()}
+            <TabsContent value={OTHER_TAB} className="mt-6 focus-visible:ring-0 focus-visible:outline-none">
+              <OtherInstruments
+                tracks={otherTracks}
+                selectedTrackId={selectedOtherTrackId}
+                onSelect={setSelectedOtherTrackId}
+              />
             </TabsContent>
           )}
         </Tabs>
@@ -956,56 +194,27 @@ export function SongDashboard({
         />
       </CardContent>
 
-      {videoSelectorState &&
+      {openSlot &&
         (() => {
-          const matchingGroup = song.roleGroups.find(
-            (rg) => rg.id === videoSelectorState.trackId
-          );
-          const role = matchingGroup ? matchingGroup.role : "Other";
-          const selectorCurrentUrl =
-            videoSelectorState.type === "backing"
-              ? matchingGroup?.backingTrackLink &&
-                matchingGroup.backingTrackLink !== NO_VIDEO_SENTINEL
-                ? matchingGroup.backingTrackLink
-                : null
-              : matchingGroup?.tabVideoLink &&
-                  matchingGroup.tabVideoLink !== NO_VIDEO_SENTINEL
-                ? matchingGroup.tabVideoLink
-                : null;
-          const selectorCurrentCustomTrackId =
-            videoSelectorState.type === "backing"
-              ? matchingGroup?.backingCustomTrackId ?? null
-              : matchingGroup?.tabCustomTrackId ?? null;
-          const selectorCurrentCustomTrack = selectorCurrentCustomTrackId
-            ? song.customTracks?.find((t) => t.id === selectorCurrentCustomTrackId) ?? null
-            : null;
+          const { roleGroupId, type } = openSlot;
+          const roleGroup = song.roleGroups.find((rg) => rg.id === roleGroupId);
+          const stored = getStoredMedia(song, roleGroup, type);
+          const role = roleGroup?.role ?? "Other";
           return (
             <VideoSelector
-              isOpen={videoSelectorState.isOpen}
-              onClose={() => setVideoSelectorState(null)}
-              trackId={videoSelectorState.trackId}
-              type={videoSelectorState.type}
+              isOpen
+              onClose={() => setOpenSlot(null)}
+              trackId={roleGroupId}
+              type={type}
               role={role}
-              instrumentName={videoSelectorState.instrumentName}
-              currentUrl={selectorCurrentUrl}
-              currentCustomTrackId={selectorCurrentCustomTrackId}
-              currentCustomTrack={selectorCurrentCustomTrack}
+              instrumentName={role}
+              currentUrl={stored.url}
+              currentCustomTrackId={stored.customTrackId}
+              currentCustomTrack={stored.customTrack}
               songTitle={song.title}
               songArtist={song.artist}
-              draft={
-                mediaDrafts[
-                  `${videoSelectorState.trackId}:${videoSelectorState.type}`
-                ] ?? null
-              }
-              onDraftChange={(d) =>
-                handleDraftChange(
-                  videoSelectorState.trackId,
-                  videoSelectorState.type,
-                  selectorCurrentUrl,
-                  selectorCurrentCustomTrackId,
-                  d
-                )
-              }
+              draft={getDraft(roleGroupId, type)}
+              onDraftChange={(draft) => stageDraft(roleGroupId, type, draft)}
             />
           );
         })()}
