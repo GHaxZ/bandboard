@@ -85,6 +85,8 @@ function CoverArtFields({
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) onSelect(f);
+              // Lets the same file be chosen again after removing it.
+              e.target.value = "";
             }}
           />
         </label>

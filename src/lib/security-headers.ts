@@ -9,7 +9,8 @@ export function contentSecurityPolicy(nonce: string, production: boolean, https 
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self'",
-    `connect-src 'self' https://www.youtube.com https://www.youtube-nocookie.com${production ? '' : ' ws: wss:'}`,
+    // blob: reads files that are chosen but not uploaded yet, for their waveform.
+    `connect-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com${production ? '' : ' ws: wss:'}`,
     "media-src 'self' blob:",
     "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
     "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
