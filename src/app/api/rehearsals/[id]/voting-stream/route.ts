@@ -1,6 +1,7 @@
 import { getSessionUser } from '@/lib/auth';
 import { getVotingState } from '@/app/actions/votes';
 import { acquireLease, ResourceLimitError } from '@/lib/resource-limits';
+import { databaseStamp } from '@/lib/db-changes';
 import { RESOURCE_LIMITS } from '@/lib/constants';
 
 export const dynamic = 'force-dynamic';
@@ -35,21 +36,32 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       req.signal.addEventListener('abort', stop, { once: true });
       let lastPayload: string | null = null;
       let ticks = 0;
+      // Load the vote only after a write, or once its deadline passes.
+      let loadedStamp: string | null = null;
+      let votingEndsAt = 0;
+      // Renewing is itself a write, so do it well within the lease, not every tick.
+      let renewedAt = Date.now();
       const check = async () => {
         if (closed || checking) return;
         checking = true;
         try {
-          if (req.signal.aborted || Date.now() - started > 5 * 60_000 || !lease.renew() || (controller.desiredSize ?? 1) <= 0) { stop(); return; }
+          if (req.signal.aborted || Date.now() - started > 5 * 60_000 || (controller.desiredSize ?? 1) <= 0) { stop(); return; }
+          if (Date.now() - renewedAt > RESOURCE_LIMITS.streamLeaseMs / 3) {
+            if (!lease.renew()) { stop(); return; }
+            renewedAt = Date.now();
+          }
           // Revalidate on every tick; session revocation must stop an existing stream.
           if (!await getSessionUser()) { stop(); return; }
-          const state = await getVotingState(id);
+          const stamp = databaseStamp();
+          const state = stamp !== loadedStamp || Date.now() >= votingEndsAt ? await getVotingState(id) : undefined;
           if (closed) return;
-          const payload = JSON.stringify(state);
+          const payload = state === undefined ? lastPayload : JSON.stringify(state);
+          if (state) { loadedStamp = stamp; votingEndsAt = state.votingEndsAt ?? 0; }
           if (payload !== lastPayload) {
             lastPayload = payload;
             controller.enqueue(encoder.encode(`data: ${payload}\n\n`));
           } else if (++ticks % 15 === 0) controller.enqueue(encoder.encode(': ping\n\n'));
-          if (!state || state.finalizedAt) stop();
+          if (state === null || state?.finalizedAt) stop();
         } catch { stop(); }
         finally { checking = false; }
       };
