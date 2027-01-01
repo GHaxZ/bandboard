@@ -33,12 +33,12 @@ export const SONG_TYPE_LABEL: Record<SongType, string> = {
 
 export const SONG_TYPE_BADGE: Record<SongType, { text: string; soft: string; border: string }> = {
   cover: {
-    text: 'text-sky-700 dark:text-sky-400',
+    text: 'text-sky-800 dark:text-sky-400',
     soft: 'bg-sky-500/10 dark:bg-sky-950/40',
     border: 'border-sky-600/30 dark:border-sky-800',
   },
   original: {
-    text: 'text-amber-700 dark:text-amber-400',
+    text: 'text-amber-800 dark:text-amber-400',
     soft: 'bg-amber-500/10 dark:bg-amber-950/40',
     border: 'border-amber-600/30 dark:border-amber-800',
   },
@@ -59,7 +59,7 @@ export const REHEARSAL_TYPE_BADGE: Record<
   { text: string; soft: string; border: string }
 > = {
   manual: {
-    text: 'text-teal-700 dark:text-teal-400',
+    text: 'text-teal-800 dark:text-teal-400',
     soft: 'bg-teal-500/10 dark:bg-teal-950/40',
     border: 'border-teal-600/30 dark:border-teal-800',
   },
@@ -100,7 +100,7 @@ export const PROGRESS_STATUSES = [
     id: 'learning' as ProgressStatus,
     label: 'Learning',
     dot: 'bg-sky-500',
-    text: 'text-sky-700 dark:text-sky-400',
+    text: 'text-sky-800 dark:text-sky-400',
     soft: 'bg-sky-500/10 dark:bg-sky-950/40',
     border: 'border-sky-600/30 dark:border-sky-800',
   },

@@ -236,7 +236,7 @@ export function TrackLanes({
       {/* Left column — track labels + mute/solo */}
       <div className="flex-shrink-0 w-48 border-r border-border bg-card/20">
         <div className="h-10 border-b border-border flex items-center justify-center">
-          <span className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Track</span>
+          <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">Track</span>
         </div>
         {tracks.map((track) => {
           const isMuted = mutedTrackIds.has(track.id);
@@ -259,7 +259,7 @@ export function TrackLanes({
                         : "bg-background border-border text-muted-foreground hover:text-foreground"
                     )}
                     title={isMuted ? "Unmute" : "Mute"}
-                    aria-label={isMuted ? "Unmute" : "Mute"}
+                    aria-label={`${isMuted ? "Unmute" : "Mute"} ${track.label}`}
                     aria-pressed={isMuted}
                   >
                     {isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
@@ -273,7 +273,7 @@ export function TrackLanes({
                         : "bg-background border-border text-muted-foreground hover:text-foreground"
                     )}
                     title={isSoloed ? "Unsolo" : "Solo"}
-                    aria-label={isSoloed ? "Unsolo" : "Solo"}
+                    aria-label={`${isSoloed ? "Unsolo" : "Solo"} ${track.label}`}
                     aria-pressed={isSoloed}
                   >
                     <Headphones className="w-3 h-3" />
@@ -286,7 +286,7 @@ export function TrackLanes({
       </div>
 
       {/* Right — scrollable timeline */}
-      <div ref={scrollRef} className="flex-1 overflow-x-auto">
+      <div ref={scrollRef} tabIndex={0} role="region" aria-label="Stem timeline" className="flex-1 overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
         <div className="relative" style={{ width: timelineWidth, minWidth: "100%" }}>
           <div
             className="h-10 border-b border-border relative cursor-pointer select-none"
@@ -301,7 +301,7 @@ export function TrackLanes({
                 className="absolute top-0 bottom-0 border-l border-border/60"
                 style={{ left: t * pxPerSec }}
               >
-                <span className="absolute top-1 left-1 text-[9px] font-mono text-muted-foreground pointer-events-none">
+                <span className="absolute top-1 left-1 text-[11px] font-mono text-muted-foreground pointer-events-none">
                   {formatTime(t)}
                 </span>
               </div>
@@ -371,7 +371,7 @@ export function TrackLanes({
                     </>
                   )}
                   <span
-                    className="absolute top-1 left-1.5 text-[10px] font-bold text-white truncate pointer-events-none max-w-[calc(100%-8px)]"
+                    className="absolute top-1 left-1.5 text-[11px] font-bold text-white truncate pointer-events-none max-w-[calc(100%-8px)]"
                     style={{ textShadow: "0 1px 2px rgba(0,0,0,0.8)" }}
                   >
                     {track.label}

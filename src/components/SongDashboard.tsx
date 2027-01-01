@@ -77,7 +77,7 @@ function NotationLink({
 function TuningChip({ tuning }: { tuning: string }) {
   return (
     <div className="flex items-center gap-1.5 bg-card border border-border px-2.5 py-1 rounded-lg">
-      <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold">
+      <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold">
         Tuning:
       </span>
       <span className="text-xs font-mono font-bold text-muted-foreground tracking-wide">
@@ -123,7 +123,7 @@ function MediaPanel({
         <Button
           size="sm"
           onClick={onOpen}
-          className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground rounded-xl text-[10px] font-bold h-8"
+          className="bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground rounded-xl text-[11px] font-bold h-8"
         >
           Change
         </Button>
@@ -655,7 +655,7 @@ export function SongDashboard({
                                   {track.instrumentName}{" "}
                                   {track.details ? `— ${track.details}` : ""}
                                 </span>
-                                <span className="text-[10px] text-muted-foreground font-medium">
+                                <span className="text-[11px] text-muted-foreground font-medium">
                                   Track {idx + 1}
                                 </span>
                               </div>
@@ -857,7 +857,7 @@ export function SongDashboard({
                 return (
                   <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
                     <div className="md:col-span-1 space-y-2">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">
+                      <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold block mb-1">
                         Select Instrument
                       </span>
                       <div className="flex md:flex-col overflow-x-auto gap-2 pb-2 md:pb-0 scrollbar-none">
@@ -885,7 +885,7 @@ export function SongDashboard({
                     <div className="md:col-span-3 space-y-6">
                       <div className="bg-background border border-border rounded-2xl p-4 flex items-center justify-between">
                         <div className="flex-1">
-                          <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block">
+                          <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold block">
                             Equipment / Role Info
                           </span>
                           <span className="text-sm font-semibold text-foreground block mt-0.5 leading-relaxed whitespace-normal">

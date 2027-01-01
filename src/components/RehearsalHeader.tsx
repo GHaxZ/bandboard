@@ -63,6 +63,7 @@ export function RehearsalHeader({
         <div className="flex items-center gap-3">
           <Link
             href="/rehearsals"
+            aria-label="Back to rehearsals"
             className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-card rounded-xl w-10 h-10 transition-all border border-transparent hover:border-border"
           >
             <ArrowLeft className="w-5 h-5" />

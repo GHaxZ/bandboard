@@ -80,7 +80,7 @@ export function LoginForm({ inviteRequired, registrationEnabled }: LoginFormProp
             <div className="space-y-1.5">
               <Label
                 htmlFor="username"
-                className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
               >
                 Username
               </Label>
@@ -101,7 +101,7 @@ export function LoginForm({ inviteRequired, registrationEnabled }: LoginFormProp
             <div className="space-y-1.5">
               <Label
                 htmlFor="password"
-                className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
               >
                 Password
               </Label>
@@ -122,7 +122,7 @@ export function LoginForm({ inviteRequired, registrationEnabled }: LoginFormProp
               <div className="space-y-1.5">
                 <Label
                   htmlFor="confirmPassword"
-                  className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                  className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
                 >
                   Confirm Password
                 </Label>
@@ -148,7 +148,7 @@ export function LoginForm({ inviteRequired, registrationEnabled }: LoginFormProp
               <div className="space-y-1.5">
                 <Label
                   htmlFor="inviteCode"
-                  className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                  className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
                 >
                   Band Invite Code
                 </Label>

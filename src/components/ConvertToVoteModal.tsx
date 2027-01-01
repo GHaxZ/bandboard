@@ -157,7 +157,7 @@ export function ConvertToVoteModal({
           <div className="space-y-1.5">
             <Label
               htmlFor="convertSelectionCount"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Songs to Select
             </Label>

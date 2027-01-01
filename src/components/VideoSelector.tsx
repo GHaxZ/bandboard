@@ -231,7 +231,7 @@ export function VideoSelector({
                 YouTube
               </span>
               {shownUrl && (
-                <span className="flex items-center gap-0.5 text-[10px] font-bold text-success border border-success/40 bg-success/10 px-1.5 py-0.5 rounded-full">
+                <span className="flex items-center gap-0.5 text-[11px] font-bold text-success border border-success/40 bg-success/10 px-1.5 py-0.5 rounded-full">
                   <Check className="w-2.5 h-2.5" /> Selected
                 </span>
               )}
@@ -305,14 +305,14 @@ export function VideoSelector({
                           <p className="text-xs font-medium text-foreground line-clamp-2 leading-snug">
                             {video.title}
                           </p>
-                          <p className="text-[10px] text-muted-foreground mt-0.5 truncate">
+                          <p className="text-[11px] text-muted-foreground mt-0.5 truncate">
                             {video.channelName}
                           </p>
                         </div>
                         <div className="flex items-center justify-between">
-                          <p className="text-[10px] text-muted-foreground">{video.viewsText}</p>
+                          <p className="text-[11px] text-muted-foreground">{video.viewsText}</p>
                           {isSelected && (
-                            <span className="flex items-center gap-0.5 text-[10px] font-bold text-success bg-success/10 px-1.5 py-0.5 rounded-full border border-success/40">
+                            <span className="flex items-center gap-0.5 text-[11px] font-bold text-success bg-success/10 px-1.5 py-0.5 rounded-full border border-success/40">
                               <Check className="w-2.5 h-2.5" /> Selected
                             </span>
                           )}
@@ -340,7 +340,7 @@ export function VideoSelector({
                 Custom
               </span>
               {customHighlighted && (
-                <span className="flex items-center gap-0.5 text-[10px] font-bold text-success border border-success/40 bg-success/10 px-1.5 py-0.5 rounded-full">
+                <span className="flex items-center gap-0.5 text-[11px] font-bold text-success border border-success/40 bg-success/10 px-1.5 py-0.5 rounded-full">
                   <Check className="w-2.5 h-2.5" /> Selected
                 </span>
               )}
@@ -362,7 +362,7 @@ export function VideoSelector({
                   label={shownCustom.name}
                 />
                 {shownCustom.pending && (
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] text-muted-foreground">
                     Uploads and applies when you save.
                   </p>
                 )}
@@ -385,7 +385,7 @@ export function VideoSelector({
               </div>
             )}
             {customError && (
-              <p className="text-[10px] text-destructive font-medium">{customError}</p>
+              <p className="text-[11px] text-destructive font-medium">{customError}</p>
             )}
           </div>
         </div>

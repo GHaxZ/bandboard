@@ -167,7 +167,7 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
           <div className="space-y-1.5">
             <Label
               htmlFor="editRehearsalTitle"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Rehearsal Title
             </Label>
@@ -202,7 +202,7 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
               <div className="space-y-1.5">
                 <Label
                   htmlFor="editSelectionCount"
-                  className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                  className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
                 >
                   Songs to Select
                 </Label>
@@ -223,7 +223,7 @@ export function EditRehearsalModal({ isOpen, onClose, rehearsal, voting, onSucce
           <div className="space-y-1.5">
             <Label
               htmlFor="editRehearsalNotes"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Notes / Location (Optional)
             </Label>

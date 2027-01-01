@@ -36,7 +36,7 @@ export function NavTabs() {
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all duration-200",
               active
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary/10 text-accent-text"
                 : "text-muted-foreground hover:text-foreground hover:bg-muted"
             )}
           >
@@ -66,8 +66,8 @@ export function MobileTabBar() {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex flex-col items-center gap-1 pt-1 pb-0.5 px-3 font-bold text-[10px] transition-all duration-200",
-              active ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              "relative flex flex-col items-center gap-1 pt-1 pb-0.5 px-3 font-bold text-[11px] transition-all duration-200",
+              active ? "text-accent-text" : "text-muted-foreground hover:text-foreground"
             )}
           >
             <Icon className="w-5 h-5" />

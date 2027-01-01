@@ -150,7 +150,7 @@ export function AddSongModal({ isOpen, onClose, onSuccess }: AddSongModalProps) 
           <div className="space-y-1.5">
             <Label
               htmlFor="songTitle"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Song Title
             </Label>
@@ -168,7 +168,7 @@ export function AddSongModal({ isOpen, onClose, onSuccess }: AddSongModalProps) 
           <div className="space-y-1.5">
             <Label
               htmlFor="artistName"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Artist / Band Name
             </Label>

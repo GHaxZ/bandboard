@@ -156,7 +156,7 @@ export function OriginalSongDashboard({
                           <span className="font-heading font-bold text-sm text-muted-foreground">
                             {ROLE_LABEL[role as Role]}
                           </span>
-                          <span className="text-[10px] text-muted-foreground font-medium">
+                          <span className="text-[11px] text-muted-foreground font-medium">
                             {(stemsByRole[role] ?? []).length} stem{stemsByRole[role].length === 1 ? "" : "s"}
                           </span>
                         </div>
@@ -172,7 +172,7 @@ export function OriginalSongDashboard({
                             </div>
                             {(role === "Guitar" || role === "Bass") && song.tunings?.[role] && (
                               <div className="flex items-center gap-1.5 bg-card border border-border px-2.5 py-1 rounded-lg flex-shrink-0">
-                                <span className="text-[9px] text-muted-foreground uppercase tracking-wider font-bold">
+                                <span className="text-[11px] text-muted-foreground uppercase tracking-wider font-bold">
                                   Tuning:
                                 </span>
                                 <span className="text-xs font-mono font-bold text-muted-foreground tracking-wide">

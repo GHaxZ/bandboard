@@ -26,8 +26,8 @@ export function TuningBadges({
 
   const sizeCls =
     size === "xs"
-      ? "text-[8px] px-1.5 py-0.5 leading-none"
-      : "text-[9px] px-1.5 py-0.5";
+      ? "text-[11px] px-1.5 py-0.5 leading-none"
+      : "text-[11px] px-1.5 py-0.5";
 
   const matchCls =
     variant === "solid"

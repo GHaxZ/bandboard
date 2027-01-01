@@ -85,18 +85,41 @@ afterEach(() => {
 });
 
 describe("practice keyboard shortcuts", () => {
-  it.each(["BUTTON", "INPUT", "TEXTAREA", "SELECT", "VIDEO", "DIV"])(
-    "handles the configured Tab action while %s is focused",
-    (tagName) => {
-      const onToggleVideo = vi.fn();
-      usePracticeKeyboard({ onTab: onToggleVideo });
-      mountEffects();
-      focused = { tagName, isContentEditable: tagName === "DIV" };
-
-      expect(keyDown("Tab").defaultPrevented).toBe(true);
-      expect(onToggleVideo).toHaveBeenCalledOnce();
+  it("never takes over Tab, so focus can always move on", () => {
+    usePracticeKeyboard({ onSwitch: vi.fn(), onPlayPause: vi.fn() });
+    mountEffects();
+    for (const tagName of ["BODY", "BUTTON", "INPUT", "TEXTAREA"]) {
+      focused = { tagName };
+      expect(keyDown("Tab").defaultPrevented).toBe(false);
     }
-  );
+  });
+
+  it("switches with T outside text fields and selects, once per press", () => {
+    const onSwitch = vi.fn();
+    usePracticeKeyboard({ onSwitch });
+    mountEffects();
+    for (const element of [{ tagName: "BODY" }, { tagName: "BUTTON" }, { tagName: "INPUT", type: "range" }]) {
+      focused = element;
+      expect(keyDown("t").defaultPrevented).toBe(true);
+    }
+    keyDown("T");
+    expect(onSwitch).toHaveBeenCalledTimes(4);
+    keyDown("t", { repeat: true });
+    for (const element of [{ tagName: "TEXTAREA" }, { tagName: "INPUT", type: "text" }, { tagName: "SELECT" }]) {
+      focused = element;
+      expect(keyDown("t").defaultPrevented).toBe(false);
+    }
+    expect(onSwitch).toHaveBeenCalledTimes(4);
+  });
+
+  it("leaves arrow keys to a focused seek bar", () => {
+    const onSeekForward = vi.fn();
+    usePracticeKeyboard({ onSeekForward });
+    mountEffects();
+    focused = { tagName: "DIV", getAttribute: () => "slider" } as typeof focused;
+    expect(keyDown("ArrowRight").defaultPrevented).toBe(false);
+    expect(onSeekForward).not.toHaveBeenCalled();
+  });
 
   it.each([
     ...["BODY", "BUTTON", "A", "SELECT", "VIDEO", "IFRAME", "DIV"].map((tagName) => ({ tagName })),
@@ -147,7 +170,7 @@ describe("practice keyboard shortcuts", () => {
     usePracticeKeyboard({});
     mountEffects();
 
-    for (const key of ["Tab", ..."0123456789", " ", "ArrowLeft", "ArrowRight", "a"]) {
+    for (const key of ["t", "Tab", ..."0123456789", " ", "ArrowLeft", "ArrowRight", "a"]) {
       expect(keyDown(key).defaultPrevented).toBe(false);
     }
   });
@@ -158,10 +181,10 @@ describe("practice keyboard shortcuts", () => {
       const onToggleVideo = vi.fn();
       const onJumpToStart = vi.fn();
       const onMarkerJump = vi.fn();
-      usePracticeKeyboard({ onTab: onToggleVideo, onJumpToStart, onMarkerJump });
+      usePracticeKeyboard({ onSwitch: onToggleVideo, onJumpToStart, onMarkerJump });
       mountEffects();
 
-      for (const key of ["Tab", "0", "1"]) {
+      for (const key of ["t", "0", "1"]) {
         expect(keyDown(key, { [property]: true }).defaultPrevented).toBe(false);
       }
       expect(onToggleVideo).not.toHaveBeenCalled();

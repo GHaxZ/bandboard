@@ -103,7 +103,7 @@ export const WaveformDisplay = memo(function WaveformDisplay({
         style={{ width: `${width}px`, height: `${height}px`, position: "absolute", top: 0, left: 0 }}
         className="flex items-center justify-center pointer-events-none"
       >
-        <span className="text-[9px] text-muted-foreground font-mono">Loading...</span>
+        <span className="text-[11px] text-muted-foreground font-mono">Loading...</span>
       </div>
     );
   }

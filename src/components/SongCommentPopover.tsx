@@ -221,7 +221,7 @@ export function SongCommentPopover({
         <div className="flex flex-col h-[440px] max-sm:h-full">
           <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                 Comments
               </p>
               <p className="text-sm font-bold text-foreground truncate mt-0.5">{songTitle}</p>
@@ -254,7 +254,7 @@ export function SongCommentPopover({
                   {i === dividerIndex && (
                     <div className="flex items-center gap-2 px-4 py-2 my-1">
                       <span className="h-px flex-1 bg-red-500/40" />
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-red-600 dark:text-red-400">
+                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-red-600 dark:text-red-400">
                         New messages
                       </span>
                       <span className="h-px flex-1 bg-red-500/40" />
@@ -277,7 +277,7 @@ export function SongCommentPopover({
                         {comment.body}
                       </p>
                       <p
-                        className={`text-[10px] mt-1 tabular-nums ${
+                        className={`text-[11px] mt-1 tabular-nums ${
                           mine ? "text-primary-foreground/70" : "text-muted-foreground"
                         }`}
                       >

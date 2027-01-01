@@ -61,7 +61,7 @@ export function SongCard({
           </div>
         </CardHeader>
         <div className="border-t border-border/60 px-5 py-3.5 bg-transparent flex items-center justify-between gap-2 mt-auto">
-          <span className="text-[10px] text-muted-foreground font-mono tracking-wider">
+          <span className="text-[11px] text-muted-foreground font-mono tracking-wider">
             {roleCaption}
           </span>
           <PracticeButton onClick={() => onPractice(song.id)} className="relative z-10" />

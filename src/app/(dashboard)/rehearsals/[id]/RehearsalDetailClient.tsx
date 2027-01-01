@@ -136,7 +136,7 @@ export function RehearsalDetailClient({
           <div className="bg-card/40 border border-border rounded-2xl p-4 flex gap-3 text-xs leading-relaxed text-muted-foreground">
             <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[10px]">
+              <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[11px]">
                 Session Notes
               </span>
               {rehearsalDetails.notes}

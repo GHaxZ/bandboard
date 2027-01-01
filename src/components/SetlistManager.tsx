@@ -262,7 +262,9 @@ export function SetlistManager({
               <div className="text-center py-10 text-xs text-muted-foreground">
                 {allSongs.length === 0
                   ? "Your library is empty. Add songs first!"
-                  : "All library songs are already added."}
+                  : searchQuery.trim()
+                    ? "No songs left to add match your search."
+                    : "All library songs are already added."}
               </div>
             ) : (
               availableSongs.map((song) => (

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 
 declare global {
   interface Window {
@@ -10,78 +10,62 @@ declare global {
   }
 }
 
-let apiPromise: Promise<void> | null = null;
+export type YoutubeApiStatus = "idle" | "loading" | "ready" | "failed";
 
-function loadYoutubeApi(): Promise<void> {
-  if (typeof window === "undefined") {
-    return Promise.resolve();
-  }
-  if (window.YT && window.YT.Player) {
-    return Promise.resolve();
-  }
-  if (apiPromise) return apiPromise;
+const SCRIPT_ID = "youtube-iframe-api";
+const LOAD_TIMEOUT_MS = 15_000;
 
-  apiPromise = new Promise<void>((resolve, reject) => {
-    // Inject the script once.
-    let script = document.getElementById("youtube-iframe-api") as HTMLScriptElement | null;
-    if (!script) {
-      script = document.createElement("script");
-      script.id = "youtube-iframe-api";
-      script.src = "https://www.youtube.com/iframe_api";
-      const firstScriptTag = document.getElementsByTagName("script")[0];
-      firstScriptTag?.parentNode?.insertBefore(script, firstScriptTag);
-    }
+let status: YoutubeApiStatus = "idle";
+const listeners = new Set<() => void>();
 
-    // Chain any pre-existing handler instead of clobbering.
-    const previous = window.onYouTubeIframeAPIReady;
-    window.onYouTubeIframeAPIReady = () => {
-      previous?.();
-      clearInterval(interval);
-      resolve();
-    };
-
-    // Poll fallback (some setups don't fire the callback reliably).
-    let attempts = 0;
-    const maxAttempts = 300; // 30s
-    const interval = setInterval(() => {
-      if (window.YT && window.YT.Player) {
-        clearInterval(interval);
-        resolve();
-      }
-      if (++attempts >= maxAttempts) {
-        clearInterval(interval);
-        // Reset the cached promise so a later mount can retry — otherwise the
-        // rejected promise sticks around and the YouTube layer is dead until
-        // a full page reload.
-        apiPromise = null;
-        reject(new Error("YouTube API load timed out"));
-      }
-    }, 100);
-  });
-
-  return apiPromise;
+function setStatus(next: YoutubeApiStatus) {
+  status = next;
+  for (const listener of listeners) listener();
 }
 
-/** Returns `true` once the YouTube IFrame API is loaded. */
-export function useYoutubeApi(): boolean {
-  const [loaded, setLoaded] = useState(false);
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
 
+/** Load YouTube's IFrame API once. Calling it again after a failure retries. */
+export function loadYoutubeApi(): void {
+  if (status === "loading" || status === "ready") return;
+  if (window.YT?.Player) {
+    setStatus("ready");
+    return;
+  }
+  setStatus("loading");
+
+  const finish = (next: "ready" | "failed") => {
+    clearInterval(poll);
+    clearTimeout(timeout);
+    // A slow script may still arrive after the timeout.
+    if (status !== "ready") setStatus(next);
+  };
+  // Some setups don't fire the ready callback reliably.
+  const poll = setInterval(() => { if (window.YT?.Player) finish("ready"); }, 100);
+  const timeout = setTimeout(() => finish("failed"), LOAD_TIMEOUT_MS);
+
+  const previous = window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady = () => {
+    previous?.();
+    finish("ready");
+  };
+
+  document.getElementById(SCRIPT_ID)?.remove();
+  const script = document.createElement("script");
+  script.id = SCRIPT_ID;
+  script.src = "https://www.youtube.com/iframe_api";
+  script.onerror = () => finish("failed");
+  document.head.appendChild(script);
+}
+
+/** Track the YouTube IFrame API, loading it once something on the page needs it. */
+export function useYoutubeApi(enabled = true): YoutubeApiStatus {
+  const current = useSyncExternalStore(subscribe, () => status, () => "idle" as const);
   useEffect(() => {
-    let mounted = true;
-    loadYoutubeApi()
-      .then(() => {
-        if (mounted) setLoaded(true);
-      })
-      .catch(() => {
-        // Load failed/timed out; the module-level apiPromise was reset, so a
-        // remount retries. Keep `loaded` false — the player simply won't mount.
-      });
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
-  return loaded;
+    if (enabled) loadYoutubeApi();
+  }, [enabled]);
+  return current;
 }
-
-
