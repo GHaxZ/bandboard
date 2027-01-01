@@ -17,13 +17,14 @@ export async function POST(request: Request) {
   let lease: ReturnType<typeof acquireLease> | undefined;
   let finalName: string | undefined;
   let committed = false;
+  const received = { bytes: 0 };
   try {
     if (!isSameOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
     const user = await requireAuth();
     if (!rateLimit(`uploads:${user.id}`, RATE_LIMITS.uploads.max, RATE_LIMITS.uploads.windowMs)) throw new ResourceLimitError();
     lease = acquireLease('upload', user.id, RESOURCE_LIMITS.uploads, RESOURCE_LIMITS.userUploads,
       RESOURCE_LIMITS.uploadLeaseMs, UPLOAD_LIMITS.stem);
-    upload = await readUploadForm(request, UPLOAD_LIMITS.stem);
+    upload = await readUploadForm(request, UPLOAD_LIMITS.stem, received);
     const { fields, file } = upload;
     const { songId, role, label, kind } = fields;
     const startOffset = fields.startOffset === undefined ? 0 : Number(fields.startOffset);
@@ -61,7 +62,8 @@ export async function POST(request: Request) {
   } finally {
     if (finalName && !committed) await deleteStoredFile(finalName);
     await upload?.cleanup();
-    if (upload) lease?.settleBytes(upload.file.size);
+    // Failed uploads count only what arrived, not the full reservation.
+    lease?.settleBytes(Math.min(upload?.file.size ?? received.bytes, UPLOAD_LIMITS.stem));
     lease?.release();
   }
 }

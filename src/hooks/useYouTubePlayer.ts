@@ -39,7 +39,7 @@ export function useYouTubePlayer({
   autoplay,
   primeOnReady,
 }: UseYouTubePlayerOpts) {
-  const apiLoaded = useYoutubeApi();
+  const apiLoaded = useYoutubeApi(videoId !== null) === "ready";
   const playerRef = useRef<YTPlayer | null>(null);
   // Generation counter: incremented on cleanup so stale YT callbacks (firing after
   // destroy, e.g. in React Strict Mode) are detected and skipped, preventing

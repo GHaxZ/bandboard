@@ -1,5 +1,5 @@
 {
-  "name": "bandboard-v3",
+  "name": "bandboard",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -36,6 +36,9 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/better-sqlite3": "^9.6.0",
     "@types/busboy": "^1.5.5",
     "@types/node": "^22.20.5",
@@ -44,6 +47,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^9.39.5",
     "eslint-config-next": "16.5.3",
+    "jsdom": "^31.3.0",
     "shadcn": "^4.23.0",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",

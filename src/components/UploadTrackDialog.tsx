@@ -120,12 +120,12 @@ export function UploadTrackDialog({
 
         <form onSubmit={handleSubmit} className="space-y-4 my-2">
           <div className="space-y-1.5">
-            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
               File
             </span>
             <FileInput accept={UPLOAD_ACCEPT} onChange={handleFileChange} />
             {file && (
-              <p className="text-[10px] text-muted-foreground">
+              <p className="text-[11px] text-muted-foreground">
                 {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)
               </p>
             )}
@@ -147,7 +147,7 @@ export function UploadTrackDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor="stemRole"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Role
             </Label>
@@ -163,7 +163,7 @@ export function UploadTrackDialog({
           <div className="space-y-1.5">
             <Label
               htmlFor="stemLabel"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Label (optional)
             </Label>

@@ -13,7 +13,7 @@ import type { RehearsalDetails, ProgressMap } from "@/types/models";
 import { DEFAULT_PROGRESS } from "@/types/models";
 import type { Role, ProgressStatus } from "@/lib/constants";
 
-// DnD is client-only; avoid SSR hydration mismatch (PLAN §3.5 r).
+// DnD is client-only; avoid SSR hydration mismatch.
 const KanbanBoard = dynamic(
   () => import("@/components/KanbanBoard").then((m) => m.KanbanBoard),
   { ssr: false, loading: () => null }
@@ -62,7 +62,7 @@ export function RehearsalKanbanClient({
         <div className="bg-card/40 border border-border rounded-2xl p-4 flex gap-3 text-xs leading-relaxed text-muted-foreground">
           <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
           <div>
-            <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[10px]">
+            <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[11px]">
               Session Notes
             </span>
             {rehearsalDetails.notes}

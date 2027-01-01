@@ -33,7 +33,9 @@ describe('streamed multipart uploads', () => {
     const headers = new Headers({ 'content-type': 'multipart/form-data; boundary=test' });
     if (contentLength) headers.set('content-length', contentLength);
     const request = new Request('http://localhost', { method: 'POST', headers, body, duplex: 'half' } as RequestInit);
-    await expect(readUploadForm(request, 1024)).rejects.toBeInstanceOf(UploadTooLargeError);
+    const received = { bytes: 0 };
+    await expect(readUploadForm(request, 1024, received)).rejects.toBeInstanceOf(UploadTooLargeError);
+    expect(received.bytes).toBeGreaterThan(1024);
     expect(cancel).toHaveBeenCalled(); expect(await readdir(location.directory)).toEqual([]);
   });
   it('rejects a declared oversized body before reading', async () => {

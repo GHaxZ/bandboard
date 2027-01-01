@@ -39,6 +39,9 @@ COPY --from=builder /app/drizzle ./drizzle
 # Belt-and-suspenders: guarantee the better-sqlite3 native binding is present
 COPY --from=builder /app/node_modules/better-sqlite3 ./node_modules/better-sqlite3
 
+# Maintenance commands, run by the entrypoint or by hand (see README.md)
+COPY scripts/backup.mjs scripts/reset-password.mjs ./scripts/
+
 COPY docker-entrypoint.sh /entrypoint.sh
 # Build inputs can carry restrictive modes. Keep code root-owned and readable
 # by the unprivileged runtime user, with writes limited to mounted data paths.

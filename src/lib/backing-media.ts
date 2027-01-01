@@ -4,7 +4,7 @@ import { getYouTubeId } from '@/lib/youtube';
 import type { Role } from '@/lib/constants';
 
 /** Minimal shape of a role group needed for backing/tab slot resolution. */
-export interface SlotRoleGroup {
+interface SlotRoleGroup {
   id: string;
   role: string;
   backingTrackLink: string | null;

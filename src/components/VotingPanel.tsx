@@ -116,7 +116,7 @@ export function VotingPanel({
         )}
       </div>
 
-      <p className="text-[10px] text-muted-foreground font-medium -mt-2">
+      <p className="text-[11px] text-muted-foreground font-medium -mt-2">
         Top {songSelectionCount} songs will form the rehearsal setlist · ties at the cut-off all
         advance.
       </p>
@@ -179,7 +179,7 @@ export function VotingPanel({
                       <p className="text-xs text-muted-foreground truncate mt-0.5 font-medium">
                         {song.artist}
                         {candidate.addedByUsername && (
-                          <span className="text-muted-foreground/70">
+                          <span className="text-muted-foreground">
                             {" "}
                             · via {candidate.addedByUsername}
                           </span>
@@ -269,7 +269,9 @@ export function VotingPanel({
               <div className="text-center py-10 text-xs text-muted-foreground">
                 {allSongs.length === 0
                   ? "Your library is empty. Add songs first!"
-                  : "All library songs are already nominated."}
+                  : searchQuery.trim()
+                    ? "No songs left to add match your search."
+                    : "All library songs are already nominated."}
               </div>
             ) : (
               availableSongs.map((song) => (

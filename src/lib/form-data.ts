@@ -21,8 +21,10 @@ export interface StreamedUpload {
 
 /** Stream one file to a private temporary path; neither multipart nor file
  * contents are buffered in full. Bound total bytes, fields, parts and duration.
+ * `received` counts body bytes as they arrive, so callers know them after a failure.
  */
-export async function readUploadForm(request: Request, maxFileBytes: number): Promise<StreamedUpload> {
+export async function readUploadForm(request: Request, maxFileBytes: number,
+  received: { bytes: number } = { bytes: 0 }): Promise<StreamedUpload> {
   const limit = maxFileBytes + MULTIPART_OVERHEAD_BYTES;
   const length = Number(request.headers.get('content-length'));
   if (Number.isFinite(length) && length > limit) throw new UploadTooLargeError();
@@ -32,7 +34,7 @@ export async function readUploadForm(request: Request, maxFileBytes: number): Pr
   const disk = await statfs(directory);
   if (disk.bavail * disk.bsize < RESOURCE_LIMITS.freeDiskBytes + maxFileBytes) throw new UploadInputError('Not enough storage available');
   // Recover abandoned temporary files after crashed workers; active uploads
-  // have a strict two-minute deadline and never reach this age.
+  // end at uploadTimeoutMs and never reach this age.
   for (const name of await readdir(directory)) {
     if (!/^upload-[0-9a-f-]{36}\.tmp$/.test(name)) continue;
     const info = await stat(storedPath(name)).catch(() => null);
@@ -50,7 +52,9 @@ export async function readUploadForm(request: Request, maxFileBytes: number): Pr
   let file: StreamedUpload['file'] | undefined;
   let write: Promise<void> = Promise.resolve();
   let failure: Error | undefined;
-  const fail = (error: Error) => { failure ??= error; abort.abort(error); };
+  // Busboy emits its limits mid-write and crashes if its streams are destroyed
+  // before that write returns, so abort on the next tick.
+  const fail = (error: Error) => { failure ??= error; process.nextTick(() => abort.abort(error)); };
   parser.on('field', (name, value, info) => {
     if (info.valueTruncated || info.nameTruncated || Object.hasOwn(fields, name) ||
       !['songId', 'role', 'label', 'kind', 'startOffset', 'duration'].includes(name)) {
@@ -74,10 +78,9 @@ export async function readUploadForm(request: Request, maxFileBytes: number): Pr
     void write.catch(error => fail(error));
   });
   for (const event of ['filesLimit', 'fieldsLimit', 'partsLimit'] as const) parser.on(event, () => fail(new UploadInputError('Too many upload parts')));
-  let bytes = 0;
   const bound = new Transform({ transform(chunk: Buffer, _encoding, cb) {
-    bytes += chunk.length;
-    cb(bytes > limit ? new UploadTooLargeError() : null, chunk);
+    received.bytes += chunk.length;
+    cb(received.bytes > limit ? new UploadTooLargeError() : null, chunk);
   } });
   const cleanup = async () => { if (file) await rm(storedPath(file.tempName), { force: true }); };
   try {

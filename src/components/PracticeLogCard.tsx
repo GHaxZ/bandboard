@@ -122,7 +122,7 @@ export function PracticeLogCard({
                     setHasLocalEdits(true);
                   }}
                   className={cn(
-                    "rounded-lg text-[9px] font-bold h-8 px-1 transition-all truncate",
+                    "rounded-lg text-[11px] font-bold h-8 px-1 transition-all truncate",
                     isSelected
                       ? cn(status.soft, status.border, status.text, "hover:opacity-90 border")
                       : "border-border bg-background/20 text-muted-foreground hover:bg-muted/50 hover:text-foreground"

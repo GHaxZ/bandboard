@@ -186,7 +186,7 @@ export function AddRehearsalModal({ isOpen, onClose, onSuccess }: AddRehearsalMo
                 )}
               />
               <span className="text-xs font-bold text-foreground">Rehearsal Session</span>
-              <span className="text-[10px] text-muted-foreground leading-tight">
+              <span className="text-[11px] text-muted-foreground leading-tight">
                 Build and order the setlist yourself.
               </span>
             </button>
@@ -210,7 +210,7 @@ export function AddRehearsalModal({ isOpen, onClose, onSuccess }: AddRehearsalMo
                 )}
               />
               <span className="text-xs font-bold text-foreground">Song Vote</span>
-              <span className="text-[10px] text-muted-foreground leading-tight">
+              <span className="text-[11px] text-muted-foreground leading-tight">
                 Members nominate and vote; top songs become the setlist.
               </span>
             </button>
@@ -219,7 +219,7 @@ export function AddRehearsalModal({ isOpen, onClose, onSuccess }: AddRehearsalMo
           <div className="space-y-1.5">
             <Label
               htmlFor="rehearsalTitle"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Rehearsal Title
             </Label>
@@ -257,7 +257,7 @@ export function AddRehearsalModal({ isOpen, onClose, onSuccess }: AddRehearsalMo
               <div className="space-y-1.5">
                 <Label
                   htmlFor="selectionCountInput"
-                  className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                  className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
                 >
                   Songs to Select
                 </Label>
@@ -278,7 +278,7 @@ export function AddRehearsalModal({ isOpen, onClose, onSuccess }: AddRehearsalMo
           <div className="space-y-1.5">
             <Label
               htmlFor="rehearsalNotes"
-              className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+              className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
             >
               Notes / Location (Optional)
             </Label>

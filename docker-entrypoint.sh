@@ -3,7 +3,7 @@ set -eu
 umask 077
 
 DATA_DIR="${DATA_DIR:-/app/data}"
-DB_PATH="${DATABASE_PATH:-$DATA_DIR/sqlite.db}"
+export DATABASE_PATH="${DATABASE_PATH:-$DATA_DIR/sqlite.db}"
 BACKUP_ROOT="${BACKUP_DIR:-/app/backups}"
 KEEP="${BACKUP_KEEP:-10}"
 UPLOADS_DIR="${UPLOAD_DIR:-/app/uploads}"
@@ -14,48 +14,19 @@ chmod 700 "$DATA_DIR" "$BACKUP_ROOT" "$UPLOADS_DIR"
 # Existing installations may have files created before restrictive permissions.
 find "$DATA_DIR" "$UPLOADS_DIR" -type f -exec chmod 600 {} +
 
-# Snapshot only while no app process holds this database. Backups retain deleted
-# data until rotation. Use encrypted volumes and off-host encrypted backups too.
-if [ "$KEEP" -gt 0 ] && [ -f "$DB_PATH" ]; then
-  TS=$(date +%Y%m%d-%H%M%S)-$$
-  if [ -n "${BACKUP_AGE_RECIPIENT:-}" ]; then
-    # No decrypted intermediate is created; only the public recipient is needed.
-    # A private staging directory prevents a failed pipe leaving a usable snapshot.
-    B="$BACKUP_ROOT/$TS"
-    mkdir "$B"
-    mkfifo "$B/archive.pipe"
-    (
-      cd "$(dirname "$DB_PATH")"
-      set -- "$(basename "$DB_PATH")"
-      [ ! -f "$DB_PATH-wal" ] || set -- "$@" "$(basename "$DB_PATH")-wal"
-      [ ! -f "$DB_PATH-shm" ] || set -- "$@" "$(basename "$DB_PATH")-shm"
-      exec tar -cf "$B/archive.pipe" "$@"
-    ) &
-    archive_pid=$!
-    if age -r "$BACKUP_AGE_RECIPIENT" -o "$B/database.tar.age.tmp" "$B/archive.pipe"; then
-      if ! wait "$archive_pid"; then rm -rf -- "$B"; exit 1; fi
-    else
-      kill "$archive_pid" 2>/dev/null || true
-      wait "$archive_pid" 2>/dev/null || true
-      rm -rf -- "$B"
-      exit 1
-    fi
-    rm "$B/archive.pipe"
-    mv "$B/database.tar.age.tmp" "$B/database.tar.age"
-  else
-    B="$BACKUP_ROOT/$TS"
-    mkdir "$B"
-    cp "$DB_PATH" "$B/sqlite.db"
-    [ ! -f "$DB_PATH-wal" ] || cp "$DB_PATH-wal" "$B/sqlite.db-wal"
-    [ ! -f "$DB_PATH-shm" ] || cp "$DB_PATH-shm" "$B/sqlite.db-shm"
-  fi
-  # Generated directory names contain only digits/hyphens. Restrict rotation to
-  # these entries and quote paths rather than passing arbitrary names to xargs.
-  count=0
-  for entry in $(find "$BACKUP_ROOT" -mindepth 1 -maxdepth 1 -type d -name '20??????-??????*' -printf '%f\n' | sort -r); do
-    count=$((count + 1))
-    [ "$count" -le "$KEEP" ] || rm -rf -- "$BACKUP_ROOT/$entry"
-  done
+if [ -z "${APP_ORIGIN:-}" ]; then
+  echo 'Warning: APP_ORIGIN is not set. Set it to the address members open, such as https://band.example.com.' >&2
+fi
+if [ "${REGISTRATION_MODE:-invite}" = invite ] && [ -n "${BAND_SECRET:-}" ] && [ "${#BAND_SECRET}" -lt 16 ]; then
+  echo 'Warning: BAND_SECRET is short enough to guess. Use at least 16 random characters, or set REGISTRATION_MODE=closed.' >&2
+fi
+
+# Keep a copy from before the app migrates the database. A failed backup stops
+# the start, so an upgrade never runs without one.
+node scripts/backup.mjs --boot
+# Daily backups while the app runs. They stay root-only, out of the app's reach.
+if [ "$KEEP" -gt 0 ] && [ "$*" = 'node server.js' ]; then
+  node scripts/backup.mjs --watch &
 fi
 
 chown -R node:node "$DATA_DIR" "$UPLOADS_DIR"

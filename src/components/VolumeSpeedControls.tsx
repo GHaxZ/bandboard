@@ -40,13 +40,14 @@ export function VolumeSpeedControls({
           )}
         </button>
         <div className="flex flex-col flex-1">
-          <div className="flex items-center justify-between text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
             <span>Volume</span>
             <span className="text-accent-text font-mono">{volume}%</span>
           </div>
           <Slider
             value={[volume]}
             onValueChange={(val) => onVolumeChange(Array.isArray(val) ? val[0] : val)}
+            aria-label="Volume"
             min={0}
             max={100}
             step={1}
@@ -63,13 +64,14 @@ export function VolumeSpeedControls({
           <Gauge className="w-3.5 h-3.5" />
         </span>
         <div className="flex flex-col flex-1">
-          <div className="flex items-center justify-between text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
+          <div className="flex items-center justify-between text-[11px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
             <span>Speed</span>
             <span className="text-accent-text font-mono">{speed.toFixed(2)}x</span>
           </div>
           <Slider
             value={[speed]}
             onValueChange={(val) => onSpeedChange(Array.isArray(val) ? val[0] : val)}
+            aria-label="Playback speed"
             min={0.5}
             max={2.0}
             step={0.05}

@@ -3,6 +3,7 @@
 import { useState, useEffect, useMemo, useId } from "react";
 import { useYouTubePlayer } from "@/hooks/useYouTubePlayer";
 import { CustomPlaybackHUD } from "./CustomPlaybackHUD";
+import { YouTubeStatus } from "./YouTubeStatus";
 import type { PlaybackEngine } from "@/lib/media-controller";
 
 interface YouTubePreviewProps {
@@ -107,6 +108,7 @@ export function YouTubePreview({ videoId }: YouTubePreviewProps) {
     <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border bg-black">
       <div id={containerId} className="w-full h-full" />
       <CustomPlaybackHUD engine={engine} isPlaying={isPlaying} youTubeMode />
+      <YouTubeStatus />
     </div>
   );
 }

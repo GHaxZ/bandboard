@@ -19,9 +19,9 @@ export interface SongsterrResult {
 }
 
 // ---------------------------------------------------------------------------
-// Role classification (PLAN §14.1)
+// Role classification
 // ---------------------------------------------------------------------------
-export function determineRole(
+function determineRole(
   hash: string,
   instrumentId: number,
   instrument: string,
@@ -98,7 +98,7 @@ export function determineRole(
 }
 
 // ---------------------------------------------------------------------------
-// Tuning parse (PLAN §14.2)
+// Tuning parse
 // ---------------------------------------------------------------------------
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 
@@ -111,7 +111,7 @@ export function parseTuning(tuningArray?: number[]): string {
 }
 
 // ---------------------------------------------------------------------------
-// Tab deep-link (PLAN §14.3)
+// Tab deep-link
 // ---------------------------------------------------------------------------
 export function buildTabLink(
   songsterrId: number | null,
@@ -124,7 +124,7 @@ export function buildTabLink(
 }
 
 // ---------------------------------------------------------------------------
-// Songsterr lookup (PLAN §14 step 2)
+// Songsterr lookup
 // ---------------------------------------------------------------------------
 export async function fetchSongsterr(
   title: string,

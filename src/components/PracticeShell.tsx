@@ -79,14 +79,15 @@ function OffsetField({
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between">
-        <label htmlFor={id} className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider block">
+        <label htmlFor={id} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
           {label} (s)
         </label>
         <button
           type="button"
           onClick={onCapture}
-          className="text-[9px] text-accent-text hover:text-foreground px-1.5 py-0.5 bg-accent-soft hover:bg-accent-strong border border-ring/40 rounded flex items-center gap-1 cursor-pointer transition-all"
+          className="text-[11px] text-accent-text hover:text-foreground px-1.5 py-0.5 bg-accent-soft hover:bg-accent-strong border border-ring/40 rounded flex items-center gap-1 cursor-pointer transition-all"
           title="Capture current playback time"
+          aria-label={`Capture current playback time as ${label} offset`}
         >
           <Clock className="w-2.5 h-2.5" /> Capture
         </button>
@@ -95,6 +96,7 @@ function OffsetField({
         <button
           type="button"
           onClick={() => onChange(Math.min(3600, Math.max(0, (parseFloat(value) || 0) - 0.1)).toFixed(1))}
+          aria-label={`Decrease ${label} offset`}
           className="text-xs font-bold text-muted-foreground hover:text-foreground px-2.5 h-full hover:bg-muted/50 border-r border-border cursor-pointer flex items-center justify-center"
         >
           -
@@ -111,6 +113,7 @@ function OffsetField({
         <button
           type="button"
           onClick={() => onChange(Math.min(3600, (parseFloat(value) || 0) + 0.1).toFixed(1))}
+          aria-label={`Increase ${label} offset`}
           className="text-xs font-bold text-muted-foreground hover:text-foreground px-2.5 h-full hover:bg-muted/50 border-l border-border cursor-pointer flex items-center justify-center"
         >
           +
@@ -181,7 +184,7 @@ export function PracticeShell({
   // Keyboard shortcuts
   const hasBothVideos = coverState?.hasBothVideos ?? false;
   usePracticeKeyboard({
-    onTab: capabilities.canToggle && hasBothVideos ? onToggleVideo : undefined,
+    onSwitch: capabilities.canToggle && hasBothVideos ? onToggleVideo : undefined,
     onPlayPause: () => {
       engine.playPause();
     },
@@ -203,7 +206,7 @@ export function PracticeShell({
   useIframeFocusGuard();
 
   // Reset store on unmount only (mount-side reset would wipe markers that
-  // usePracticeControls just hydrated). See engine-audit finding E1.
+  // usePracticeControls just hydrated).
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const reset = usePlayerStore((s) => s.reset);
   useEffect(() => {
@@ -294,7 +297,7 @@ export function PracticeShell({
                       Playback settings
                     </span>
                     {hasBothVideos && (
-                      <span className="text-[10px] text-accent-text flex items-center gap-1 font-semibold bg-primary/10 border border-ring/40 px-2 py-0.5 rounded">
+                      <span className="text-[11px] text-accent-text flex items-center gap-1 font-semibold bg-primary/10 border border-ring/40 px-2 py-0.5 rounded">
                         <Info className="w-3 h-3" />
                         Auto-Sync Active
                       </span>
@@ -305,6 +308,7 @@ export function PracticeShell({
                     <div className="flex bg-background/60 p-1 border border-border rounded-xl gap-1 w-full justify-between">
                       <Button
                         onClick={() => { if (coverState?.activeVideo !== "backing") onToggleVideo(); }}
+                        title="Switch feed (hotkey T)"
                         className={cn(
                           "text-xs font-bold px-3 py-1.5 h-8 rounded-lg transition-all border-0 flex-1 cursor-pointer",
                           coverState?.activeVideo === "backing"
@@ -316,6 +320,7 @@ export function PracticeShell({
                       </Button>
                       <Button
                         onClick={() => { if (coverState?.activeVideo !== "tab") onToggleVideo(); }}
+                        title="Switch feed (hotkey T)"
                         className={cn(
                           "text-xs font-bold px-3 py-1.5 h-8 rounded-lg transition-all border-0 flex-1 cursor-pointer",
                           coverState?.activeVideo === "tab"
@@ -362,10 +367,10 @@ export function PracticeShell({
                     <div className="flex items-center bg-background/60 border border-border rounded-lg overflow-hidden h-9">
                       <button
                         onClick={() => engine.seekTo(displayOffset)}
-                        className="text-[10px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
+                        className="text-[11px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
                         title="Jump to beginning (hotkey 0)"
                       >
-                        <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[8px] text-accent-text mr-1.5">
+                        <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[11px] text-accent-text mr-1.5">
                           0
                         </kbd>
                         {displayOffset.toFixed(1)}s
@@ -378,10 +383,10 @@ export function PracticeShell({
                       >
                         <button
                           onClick={() => engine.seekTo(time + displayOffset)}
-                          className="text-[10px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
+                          className="text-[11px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
                           title={`Jump to marker ${idx + 1}`}
                         >
-                          <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[8px] text-accent-text mr-1.5">
+                          <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[11px] text-accent-text mr-1.5">
                             {idx + 1}
                           </kbd>
                           {(time + displayOffset).toFixed(1)}s
@@ -498,7 +503,7 @@ export function PracticeShell({
                       </TabsList>
                     </div>
                   </Tabs>
-                  <p className="text-[10px] text-muted-foreground mt-2">
+                  <p className="text-[11px] text-muted-foreground mt-2">
                     Tracks matching your instrument are muted. All others play.
                   </p>
                 </CardContent>
@@ -528,7 +533,7 @@ export function PracticeShell({
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-bold text-foreground/90">{track.instrumentName}</span>
                           {track.tuning && (
-                            <Badge className="bg-background/60 border border-border text-[9px] font-mono text-muted-foreground">
+                            <Badge className="bg-background/60 border border-border text-[11px] font-mono text-muted-foreground">
                               {track.tuning}
                             </Badge>
                           )}
@@ -608,7 +613,7 @@ export function PracticeShell({
                 </CardHeader>
                 <CardContent className="space-y-3">
                   {stemTracks.filter((t) => t.role === activeRole).length === 0 ? (
-                    <p className="text-[10px] text-muted-foreground">No stems for this instrument.</p>
+                    <p className="text-[11px] text-muted-foreground">No stems for this instrument.</p>
                   ) : (
                     stemTracks
                       .filter((t) => t.role === activeRole)
@@ -626,7 +631,7 @@ export function PracticeShell({
                                 {isMuted && <VolumeX className="inline-block w-3 h-3 ml-1.5 text-muted-foreground align-middle" />}
                               </span>
                               {tuning && (
-                                <Badge className="bg-background/60 border border-border text-[9px] font-mono text-muted-foreground">
+                                <Badge className="bg-background/60 border border-border text-[11px] font-mono text-muted-foreground">
                                   {tuning}
                                 </Badge>
                               )}

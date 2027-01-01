@@ -200,7 +200,7 @@ export function SettingsClient({ preferredInstrument, username }: SettingsClient
             <form onSubmit={handleUsernameChange} className="space-y-2">
               <Label
                 htmlFor="newUsername"
-                className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5"
+                className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5"
               >
                 <UserRound className="w-3 h-3" /> Username
               </Label>
@@ -226,12 +226,12 @@ export function SettingsClient({ preferredInstrument, username }: SettingsClient
 
             {/* Password */}
             <form onSubmit={handlePasswordChange} className="space-y-2">
-              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <KeyRound className="w-3 h-3" /> Password
               </h3>
               <Label
                 htmlFor="currentPassword"
-                className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider"
+                className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider"
               >
                 Current password
               </Label>
@@ -269,7 +269,7 @@ export function SettingsClient({ preferredInstrument, username }: SettingsClient
 
             {/* Session — routine, deliberately outside the Danger Zone */}
             <div className="pt-3 border-t border-border space-y-2">
-              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
+              <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
                 <LogOut className="w-3 h-3" /> Session
               </h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
@@ -305,7 +305,7 @@ export function SettingsClient({ preferredInstrument, username }: SettingsClient
             {/* Danger Zone */}
             <div className="pt-3 border-t border-border">
               <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 space-y-2">
-                <h3 className="text-[10px] font-bold text-destructive uppercase tracking-wider flex items-center gap-1.5">
+                <h3 className="text-[11px] font-bold text-destructive uppercase tracking-wider flex items-center gap-1.5">
                   <TriangleAlert className="w-3 h-3" /> Danger Zone
                 </h3>
                 <p className="text-xs text-muted-foreground leading-relaxed">

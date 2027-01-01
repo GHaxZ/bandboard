@@ -147,24 +147,21 @@ export function RehearsalsDashboard({ initialRehearsals }: RehearsalsDashboardPr
                       <CardTitle className="text-base font-bold text-foreground/90 mt-1 truncate group-hover:text-foreground">
                         {reh.title}
                       </CardTitle>
-                      <CardDescription className="text-xs text-muted-foreground truncate font-medium mt-1 line-clamp-2">
-                        {reh.notes ?? <ClientDate ms={reh.date} variant="datetime" />}
-                      </CardDescription>
+                      {reh.notes && (
+                        <CardDescription className="text-xs text-muted-foreground font-medium mt-1 line-clamp-2">
+                          {reh.notes}
+                        </CardDescription>
+                      )}
                     </div>
                   </CardHeader>
                   <div className="border-t border-border/60 px-5 py-3.5 bg-transparent flex items-center justify-between gap-2 mt-auto">
-                    <span className="text-[10px] text-muted-foreground font-mono tracking-wider">
+                    <span className="text-[11px] text-muted-foreground font-mono tracking-wider">
                       <ClientDate ms={reh.date} variant="datetime" />
                     </span>
-                    {voteOpen ? (
+                    {voteOpen && (
                       <span className="flex items-center gap-1 text-[11px] font-bold text-violet-600 dark:text-violet-400">
                         <Clock className="w-3.5 h-3.5" />
                         {timeLeft ? `${timeLeft} left` : "Ending…"}
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-1 text-[10px] text-muted-foreground font-mono tracking-wider">
-                        <Clock className="w-3.5 h-3.5" />
-                        <ClientDate ms={reh.date} variant="time" />
                       </span>
                     )}
                   </div>

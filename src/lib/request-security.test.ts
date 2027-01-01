@@ -14,4 +14,16 @@ describe('custom route origin checks', () => {
     expect(isSameOrigin(new Request('http://localhost:3000/api/uploads', { headers: { origin: 'https://band.example' } }))).toBe(true);
     expect(isSameOrigin(new Request('http://localhost:3000/api/uploads', { headers: { origin: 'http://localhost:3000' } }))).toBe(false);
   });
+  it('compares against Host when APP_ORIGIN is unset, because the standalone server reports its bind address', () => {
+    const check = (origin: string, host: string) =>
+      isSameOrigin(new Request('http://0.0.0.0:3000/api/uploads', { headers: { origin, host } }));
+    expect(check('http://192.168.1.20:3000', '192.168.1.20:3000')).toBe(true);
+    expect(check('https://band.example', 'band.example')).toBe(true);
+    expect(check('https://evil.example', 'band.example')).toBe(false);
+    expect(check('http://192.168.1.20:4000', '192.168.1.20:3000')).toBe(false);
+  });
+  it('rejects requests that the browser marks as cross-site', () => {
+    expect(isSameOrigin(new Request('https://band.example/api/uploads',
+      { headers: { origin: 'https://band.example', 'sec-fetch-site': 'cross-site' } }))).toBe(false);
+  });
 });

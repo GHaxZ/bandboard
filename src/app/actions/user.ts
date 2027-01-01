@@ -17,8 +17,6 @@ import {
   AUTOPLAY_TIMEOUT_DEFAULT, INPUT_LIMITS,
 } from "@/lib/constants";
 import {
-  clampVolume,
-  clampPlaybackSpeed,
   clampAutoplayTimeout,
   validateUserSettings,
   validateSongProgress,
@@ -43,8 +41,6 @@ export async function getUserSettings(): Promise<UserSettings> {
         preferredInstrument: r.preferredInstrument as Role,
         autoplayEnabled: r.autoplayEnabled,
         autoplayTimeout: r.autoplayTimeout,
-        volume: r.volume ?? DEFAULT_USER_SETTINGS.volume,
-        playbackSpeed: r.playbackSpeed ?? DEFAULT_USER_SETTINGS.playbackSpeed,
       };
     }
     return DEFAULT_USER_SETTINGS;
@@ -59,8 +55,6 @@ export async function saveUserSettings(
     preferredInstrument: Role;
     autoplayEnabled: boolean;
     autoplayTimeout: number;
-    volume: number;
-    playbackSpeed: number;
   }>
 ): Promise<{ success: boolean; error?: string }> {
   try {
@@ -77,8 +71,6 @@ export async function saveUserSettings(
         preferredInstrument: partial.preferredInstrument ?? DEFAULT_USER_SETTINGS.preferredInstrument,
         autoplayEnabled: partial.autoplayEnabled ?? DEFAULT_USER_SETTINGS.autoplayEnabled,
         autoplayTimeout: clampAutoplayTimeout(partial.autoplayTimeout ?? AUTOPLAY_TIMEOUT_DEFAULT),
-        volume: clampVolume(partial.volume ?? DEFAULT_USER_SETTINGS.volume),
-        playbackSpeed: clampPlaybackSpeed(partial.playbackSpeed ?? DEFAULT_USER_SETTINGS.playbackSpeed),
         updatedAt: now,
       })
       .onConflictDoUpdate({
@@ -92,12 +84,6 @@ export async function saveUserSettings(
           }),
           ...(partial.autoplayTimeout !== undefined && {
             autoplayTimeout: clampAutoplayTimeout(partial.autoplayTimeout),
-          }),
-          ...(partial.volume !== undefined && {
-            volume: clampVolume(partial.volume),
-          }),
-          ...(partial.playbackSpeed !== undefined && {
-            playbackSpeed: clampPlaybackSpeed(partial.playbackSpeed),
           }),
           updatedAt: now,
         },

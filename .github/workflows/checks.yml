@@ -1,0 +1,46 @@
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      # Development tools are left out: they never reach the server.
+      - run: npm audit --omit=dev --audit-level=high
+
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - run: docker build -t bandboard .
+      - name: Start the image and open the login page
+        run: |
+          docker run -d --name bandboard -p 3000:3000 -e APP_ORIGIN=http://localhost:3000 bandboard
+          curl --fail --silent --show-error --output /dev/null --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3000/login || { docker logs bandboard; exit 1; }
+      - name: Restart with data and take an encrypted backup
+        run: |
+          docker restart bandboard
+          docker exec bandboard sh -c 'age-keygen -o /tmp/key && BACKUP_AGE_RECIPIENT=$(age-keygen -y /tmp/key) node scripts/backup.mjs'
+          docker exec bandboard sh -c 'snapshot=$(ls -d backups/20* | tail -1) && age -d -i /tmp/key "$snapshot/sqlite.db.age" | head -c 15 | grep "SQLite format 3"'

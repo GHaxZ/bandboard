@@ -9,7 +9,7 @@ interface EyebrowProps {
 /** Extra-small uppercase label used as field headers / section titles. */
 export function Eyebrow({ children, className }: EyebrowProps) {
   return (
-    <span className={cn("text-[10px] font-bold text-muted-foreground uppercase tracking-wider", className)}>
+    <span className={cn("text-[11px] font-bold text-muted-foreground uppercase tracking-wider", className)}>
       {children}
     </span>
   );

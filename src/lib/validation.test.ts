@@ -135,13 +135,11 @@ describe('validateUserSettings', () => {
   it('rejects unknown instruments, non-boolean autoplay and non-finite numbers', () => {
     expect(validateUserSettings({ preferredInstrument: 'invalid' })).not.toBeNull();
     expect(validateUserSettings({ autoplayEnabled: 'false' })).not.toBeNull();
-    expect(validateUserSettings({ volume: Infinity })).not.toBeNull();
-    expect(validateUserSettings({ playbackSpeed: NaN })).not.toBeNull();
     expect(validateUserSettings({ autoplayTimeout: -Infinity })).not.toBeNull();
   });
 
   it('accepts supported settings', () => {
-    expect(validateUserSettings({ preferredInstrument: 'Bass', autoplayEnabled: false, volume: 50, playbackSpeed: 0.75 })).toBeNull();
+    expect(validateUserSettings({ preferredInstrument: 'Bass', autoplayEnabled: false })).toBeNull();
   });
 });
 

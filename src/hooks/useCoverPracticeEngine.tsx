@@ -4,7 +4,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { usePlayerStore } from "@/stores/player-store";
 import { useDualSyncedEngine } from "./useDualSyncedEngine";
 import { useSlotMediaController } from "./useSlotMediaController";
-import { useYoutubeApi } from "./useYoutubeApi";
+import { YouTubeStatus } from "@/components/YouTubeStatus";
 import { useEnsureMedia } from "./useEnsureMedia";
 import { getYouTubeId } from "@/lib/youtube";
 import { getCoverArtUrl } from "@/components/CoverArt";
@@ -36,7 +36,6 @@ export interface CoverState {
   getActiveCurrentTime: () => number;
   /** Saved offset of the ACTIVE slot — song time = raw player time − this. */
   displayOffset: number;
-  apiLoaded: boolean;
 }
 
 interface UseCoverPracticeEngineOpts {
@@ -62,8 +61,6 @@ export function useCoverPracticeEngine({
   preferredInstrument,
   onRefresh,
 }: UseCoverPracticeEngineOpts): UseCoverPracticeEngineResult {
-  const apiLoaded = useYoutubeApi();
-
   const standardRoleGroups = useMemo(
     () => song.roleGroups.filter((rg) => rg.role !== "Other"),
     [song.roleGroups]
@@ -276,7 +273,6 @@ export function useCoverPracticeEngine({
     },
     getActiveCurrentTime: () => players.getActiveCurrentTime(),
     displayOffset: activeVideo === "backing" ? backingOffsetVal : tabOffsetVal,
-    apiLoaded,
   };
 
   return {
@@ -422,12 +418,7 @@ export function useCoverPracticeEngine({
           </div>
         )}
 
-        {!apiLoaded && (
-          <div className="absolute inset-0 bg-background/95 flex flex-col items-center justify-center">
-            <SpinnerIcon className="w-8 h-8 animate-spin text-primary mb-2" />
-            <p className="text-xs text-muted-foreground">Loading YouTube Player API...</p>
-          </div>
-        )}
+        {activeIsYouTube && <YouTubeStatus />}
 
         {(backingReady || tabReady) && (
           <div
@@ -438,13 +429,4 @@ export function useCoverPracticeEngine({
       </>
     ),
   };
-}
-
-// Inline icon components so the hook file has no external UI deps beyond what it re-exports.
-function SpinnerIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}>
-      <path d="M21 12a9 9 0 1 1-6.219-8.56" />
-    </svg>
-  );
 }

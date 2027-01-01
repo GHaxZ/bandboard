@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { cn, formatTime } from "@/lib/utils";
 import { Play, Pause } from "lucide-react";
+import { SEEK_STEP_S } from "@/lib/constants";
 import type { PlaybackEngine } from "@/lib/media-controller";
 
 interface CustomPlaybackHUDProps {
@@ -37,9 +38,7 @@ export function CustomPlaybackHUD({
   const [pendingSeek, setPendingSeek] = useState<number | null>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingSeekRef = useRef<number | null>(null);
-  const dragTimeRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
-  const progressRef = useRef<HTMLDivElement>(null);
   // ponytail: cooldown filters the synthetic mouseenter the browser fires when
   // the overlay's pointer-events toggles under a stationary cursor. Without it,
   // the HUD hides → overlay gains pointer-events:auto → synthetic mouseenter →
@@ -49,14 +48,11 @@ export function CustomPlaybackHUD({
   // Refs to avoid stale closures in the rAF tick and seek callback when the
   // engine prop changes identity every render (inline literal in callers).
   const engineRef = useRef(engine);
-  const durationRef = useRef(duration);
   const isPlayingRef = useRef(isPlaying);
   // Keep refs fresh — using effects instead of writing during render to satisfy
   // the react-hooks/refs lint rule.
   useEffect(() => { engineRef.current = engine; });
-  useEffect(() => { durationRef.current = duration; });
   useEffect(() => { isPlayingRef.current = isPlaying; }, [isPlaying]);
-  useEffect(() => { dragTimeRef.current = dragTime; }, [dragTime]);
 
   // Track current time and duration via rAF while HUD is mounted (stable deps).
   // Also resolves pending seek: once getCurrentTime() catches up to where the
@@ -123,39 +119,47 @@ export function CustomPlaybackHUD({
 
   const handlePlayPause = () => engineRef.current.playPause();
 
-  const seekToClientX = useCallback((clientX: number) => {
-    const dur = durationRef.current;
-    if (!progressRef.current || dur <= 0) return;
-    const rect = progressRef.current.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
-    setDragTime(pct * dur);
-  }, []);
-
-  const handleProgressMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
-    setIsDragging(true);
-    seekToClientX(e.clientX);
+  const seekTo = (target: number) => {
+    pendingSeekRef.current = target;
+    setPendingSeek(target);
+    engineRef.current.seekTo?.(target);
   };
 
-  useEffect(() => {
+  // Pointer events cover mouse, touch and pen. Capturing the pointer keeps the
+  // drag going outside the bar.
+  const handleDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (e.type === "pointerdown") {
+      if (e.button !== 0 || duration <= 0) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      setIsDragging(true);
+    } else if (!isDragging) return;
+    resetHideTimer();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const fraction = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    setDragTime(fraction * duration);
+  };
+
+  const endDrag = (commit: boolean) => {
     if (!isDragging) return;
-    const onMove = (e: MouseEvent) => seekToClientX(e.clientX);
-    const onUp = () => {
-      const target = dragTimeRef.current;
-      setIsDragging(false);
-      setDragTime(null);
-      if (target != null) {
-        pendingSeekRef.current = target;
-        setPendingSeek(target);
-        engineRef.current.seekTo?.(target);
-      }
+    setIsDragging(false);
+    setDragTime(null);
+    if (commit && dragTime != null) seekTo(dragTime);
+  };
+
+  const handleSeekKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const targets: Record<string, number> = {
+      ArrowLeft: displayTime - SEEK_STEP_S,
+      ArrowDown: displayTime - SEEK_STEP_S,
+      ArrowRight: displayTime + SEEK_STEP_S,
+      ArrowUp: displayTime + SEEK_STEP_S,
+      Home: 0,
+      End: duration,
     };
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("mouseup", onUp);
-    return () => {
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("mouseup", onUp);
-    };
-  }, [isDragging, seekToClientX]);
+    if (!(e.key in targets) || duration <= 0 || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    resetHideTimer();
+    seekTo(Math.max(0, Math.min(duration, targets[e.key])));
+  };
 
   const displayTime =
     dragTime != null ? dragTime
@@ -208,6 +212,7 @@ export function CustomPlaybackHUD({
             onClick={(e) => { e.stopPropagation(); engineRef.current.playPause(); }}
             className="w-16 h-16 rounded-full bg-black/60 border border-white/20 flex items-center justify-center text-white hover:bg-black/80 transition-all cursor-pointer pointer-events-auto"
             title={isPlaying ? "Pause" : "Play"}
+            aria-label={isPlaying ? "Pause" : "Play"}
           >
             <div className="w-7 h-7 flex items-center justify-center">
               {isPlaying ? (
@@ -231,20 +236,35 @@ export function CustomPlaybackHUD({
             : "opacity-0 pointer-events-none"
         )}
       >
-        {/* Progress bar */}
+        {/* Progress bar — the padding makes it easier to hit with a finger */}
         <div
-          ref={progressRef}
-          className={cn(
-            "w-full h-1.5 bg-white/20 rounded-full cursor-pointer mb-3 group relative",
-            isDragging && "h-2.5"
-          )}
-          onMouseDown={handleProgressMouseDown}
+          role="slider"
+          tabIndex={0}
+          aria-label="Seek"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(displayTime)}
+          aria-valuetext={`${formatTime(displayTime)} of ${formatTime(duration)}`}
+          className="w-full py-2.5 -mt-2.5 mb-0.5 cursor-pointer group touch-none rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          onPointerDown={handleDrag}
+          onPointerMove={handleDrag}
+          onPointerUp={() => endDrag(true)}
+          onPointerCancel={() => endDrag(false)}
+          onKeyDown={handleSeekKey}
+          onFocus={() => resetHideTimer()}
         >
-          <div
-            className="h-full bg-primary rounded-full relative"
-            style={{ width: `${progressPct}%` }}
-          >
-            <div className="absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow" />
+          <div className={cn("w-full h-1.5 bg-white/20 rounded-full", isDragging && "h-2.5")}>
+            <div
+              className="h-full bg-primary rounded-full relative"
+              style={{ width: `${progressPct}%` }}
+            >
+              <div
+                className={cn(
+                  "absolute right-0 top-1/2 -translate-y-1/2 w-3 h-3 bg-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow",
+                  isDragging && "opacity-100"
+                )}
+              />
+            </div>
           </div>
         </div>
 
@@ -256,6 +276,7 @@ export function CustomPlaybackHUD({
               onClick={handlePlayPause}
               className="w-9 h-9 rounded-lg flex items-center justify-center text-white hover:bg-white/10 transition-all cursor-pointer"
               title={isPlaying ? "Pause" : "Play"}
+              aria-label={isPlaying ? "Pause" : "Play"}
             >
               <div className="w-5 h-5 flex items-center justify-center">
                 {isPlaying ? <Pause className="w-5 h-5 fill-white" /> : <Play className="w-5 h-5 fill-white" />}
@@ -273,7 +294,7 @@ export function CustomPlaybackHUD({
             {canToggle && onToggle && activeVideoLabel && (
               <button
                 onClick={onToggle}
-                className="px-3 py-1.5 rounded-lg text-[10px] font-bold text-white/80 hover:text-white hover:bg-white/10 border border-white/20 transition-all cursor-pointer"
+                className="px-3 py-1.5 rounded-lg text-[11px] font-bold text-white/80 hover:text-white hover:bg-white/10 border border-white/20 transition-all cursor-pointer"
                 title="Toggle backing/tab"
               >
                 {activeVideoLabel === "backing" ? "Backing" : "Tab"}

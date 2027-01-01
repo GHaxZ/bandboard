@@ -2,7 +2,7 @@ import type { Role } from '@/lib/constants';
 
 /**
  * Build a YouTube search query for a given song + role + media type.
- * Extracted from the prototype's `utils.getYouTubeQuery` (PLAN §8).
+ * Shared by the server lookup and the search link.
  */
 export function getYouTubeQuery(
   artist: string,

@@ -341,7 +341,7 @@ export async function removeSongFromRehearsalSetlist(
     if (await isOpenVote(rehearsalId)) {
       return { success: false, error: "This setlist is managed by the open vote" };
     }
-    // Transaction: delete + shift subsequent sortOrders (PLAN §7.3)
+    // Transaction: delete + shift subsequent sortOrders
     db.transaction((tx) => {
       const row = tx
         .select()

@@ -76,22 +76,24 @@ function CoverArtFields({
         )}
       </div>
       <div className="flex gap-1.5">
-        <label className="text-[10px] font-bold text-accent-text hover:text-foreground cursor-pointer bg-btn-bg hover:bg-btn-hover border border-dialog-border rounded-lg px-2 py-1 flex items-center gap-1">
+        <label className="text-[11px] font-bold text-accent-text hover:text-foreground cursor-pointer bg-btn-bg hover:bg-btn-hover border border-dialog-border rounded-lg px-2 py-1 flex items-center gap-1 focus-within:ring-3 focus-within:ring-ring/50">
           <ImageIcon className="w-3 h-3" /> Browse
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
-            className="hidden"
+            className="sr-only"
             onChange={(e) => {
               const f = e.target.files?.[0];
               if (f) onSelect(f);
+              // Lets the same file be chosen again after removing it.
+              e.target.value = "";
             }}
           />
         </label>
         {preview && (
           <button
             onClick={onRemove}
-            className="inline-flex items-center gap-1 text-[10px] font-bold text-destructive hover:bg-destructive/10 bg-background border border-destructive/30 rounded-lg px-2 py-1"
+            className="inline-flex items-center gap-1 text-[11px] font-bold text-destructive hover:bg-destructive/10 bg-background border border-destructive/30 rounded-lg px-2 py-1"
           >
             <Trash2 className="w-3 h-3" /> Remove
           </button>
@@ -116,9 +118,9 @@ function StemRow({
     <div className="p-4 bg-background/60 border border-border rounded-xl space-y-2.5">
       {/* Row 1: File */}
       <div className="flex items-center gap-2">
-        <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
+        <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
           File
-        </label>
+        </span>
         <span className="text-sm text-foreground truncate flex-1 min-w-0">
           {track.fileName}
         </span>
@@ -137,10 +139,11 @@ function StemRow({
 
       {/* Row 2: Name */}
       <div className="flex items-center gap-2">
-        <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
+        <label htmlFor={`stem-name-${track.id}`} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
           Name
         </label>
         <Input
+          id={`stem-name-${track.id}`}
           value={track.label}
           onChange={(e) => onLabelChange(track.id, e.target.value)}
           placeholder="Label"
@@ -150,10 +153,11 @@ function StemRow({
 
       {/* Row 3: Role */}
       <div className="flex items-center gap-2">
-        <label className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
+        <label htmlFor={`stem-role-${track.id}`} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider w-12 flex-shrink-0">
           Role
         </label>
         <Select
+          id={`stem-role-${track.id}`}
           value={track.role}
           onChange={(e) => onRoleChange(track.id, e.target.value as Role)}
           className="flex-1"
@@ -683,7 +687,7 @@ export function OriginalEditor({
             {/* Title + Artist */}
             <div className="flex-1 space-y-3">
               <div className="space-y-1.5">
-                <Label htmlFor="originalTitle" className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                <Label htmlFor="originalTitle" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                   Song Title
                 </Label>
                 <Input
@@ -694,7 +698,7 @@ export function OriginalEditor({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="originalArtist" className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                <Label htmlFor="originalArtist" className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                   Artist / Band Name
                 </Label>
                 <Input
@@ -710,7 +714,7 @@ export function OriginalEditor({
           {/* Tunings — only for Guitar and Bass */}
           {(hasGuitarStems || hasBassStems) && (
             <div className="space-y-2 pt-2 border-t border-border">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
                 Instrument Tunings
               </span>
               <div className="flex flex-wrap gap-3">
@@ -721,10 +725,11 @@ export function OriginalEditor({
                   ].filter(Boolean) as ("Guitar" | "Bass")[]
                 ).map((role) => (
                   <div key={role} className="flex items-center gap-2">
-                    <span className={cn("text-[9px] font-bold text-white px-2 py-1 rounded-lg", ROLE_COLORS[role])}>
+                    <span className={cn("text-[11px] font-bold text-white px-2 py-1 rounded-lg", ROLE_COLORS[role])}>
                       {ROLE_LABEL[role]}
                     </span>
                     <Input
+                      aria-label={`${ROLE_LABEL[role]} tuning`}
                       value={tuningsDraft[role] ?? ""}
                       onChange={(e) =>
                         setTuningsDraft((prev) => {
@@ -817,10 +822,10 @@ export function OriginalEditor({
             INSTRUMENT_ROLES.filter((r) => (stemsByRole[r] ?? []).length > 0).map((role) => (
               <div key={role} className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className={cn("text-[9px] font-bold text-white px-2 py-0.5 rounded-md", ROLE_COLORS[role])}>
+                  <span className={cn("text-[11px] font-bold text-white px-2 py-0.5 rounded-md", ROLE_COLORS[role])}>
                     {ROLE_LABEL[role]}
                   </span>
-                  <span className="text-[10px] text-muted-foreground">
+                  <span className="text-[11px] text-muted-foreground">
                     {(stemsByRole[role] ?? []).length} stem{(stemsByRole[role] ?? []).length === 1 ? "" : "s"}
                   </span>
                 </div>
@@ -887,7 +892,7 @@ export function OriginalEditor({
               registerRef={player.registerRef}
               getStreamUrl={getStreamUrlForTrack}
             />
-            <p className="text-[10px] text-muted-foreground">
+            <p className="text-[11px] text-muted-foreground">
               Drag clips left/right to align. Click or drag the ruler to seek. Ctrl+scroll to zoom. Changes are draft until Save All.
             </p>
 
@@ -906,13 +911,14 @@ export function OriginalEditor({
                   <ZoomIn className="w-3.5 h-3.5" />
                 </span>
                 <div className="flex flex-col flex-1">
-                  <div className="flex items-center justify-between text-[9px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground font-bold uppercase tracking-wider mb-1.5">
                     <span>Zoom</span>
                     <span className="text-accent-text font-mono">{Math.round(((pxPerSec - DAW_PX_PER_SEC_MIN) / (DAW_PX_PER_SEC_MAX - DAW_PX_PER_SEC_MIN)) * 100)}%</span>
                   </div>
                   <Slider
                     value={[pxPerSec]}
                     onValueChange={(val) => setPxPerSec(Array.isArray(val) ? val[0] : val)}
+                    aria-label="Timeline zoom"
                     min={DAW_PX_PER_SEC_MIN}
                     max={DAW_PX_PER_SEC_MAX}
                     step={5}

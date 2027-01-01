@@ -127,13 +127,13 @@ export function SaveBar() {
             <p className="text-xs font-bold text-foreground whitespace-nowrap">
               Unsaved changes
               {dirtySlots.length > 1 && (
-                <span className="ml-1.5 text-[10px] font-bold text-muted-foreground">
+                <span className="ml-1.5 text-[11px] font-bold text-muted-foreground">
                   ({dirtySlots.length} sections)
                 </span>
               )}
             </p>
             {dirtySlots.length === 1 && (
-              <p className="text-[10px] text-muted-foreground truncate max-w-[180px] md:max-w-[240px]">
+              <p className="text-[11px] text-muted-foreground truncate max-w-[180px] md:max-w-[240px]">
                 {dirtySlots[0][1].label}
               </p>
             )}

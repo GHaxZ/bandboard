@@ -270,6 +270,7 @@ export function VotingClient({
         <div className="flex items-center gap-3">
           <Link
             href="/rehearsals"
+            aria-label="Back to rehearsals"
             className="inline-flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-card rounded-xl w-10 h-10 transition-all border border-transparent hover:border-border"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -336,7 +337,7 @@ export function VotingClient({
           <div className="bg-card/40 border border-border rounded-2xl p-4 flex gap-3 text-xs leading-relaxed text-muted-foreground">
             <FileText className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[10px]">
+              <span className="font-bold text-foreground block mb-0.5 uppercase tracking-wide text-[11px]">
                 Session Notes
               </span>
               {state.notes}
@@ -394,8 +395,8 @@ export function VotingClient({
                         : () => setPendingRemoveId(currentSong.id)
                     }
                     deleteTitle="Remove nomination (and its votes/comments)"
-                    onPractice={() => router.push(`/songs/${currentSong.id}/practice`)}
-                    onEdit={() => router.push(`/songs/${currentSong.id}/edit`)}
+                    onPractice={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/practice`))}
+                    onEdit={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/edit`))}
                     preferredInstrument={preferredInstrument}
                   />
                 );
@@ -410,7 +411,7 @@ export function VotingClient({
                       : () => setPendingRemoveId(currentSong.id)
                   }
                   deleteTitle="Remove nomination (and its votes/comments)"
-                  onPractice={() => router.push(`/songs/${currentSong.id}/practice`)}
+                  onPractice={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/practice`))}
                   preferredInstrument={preferredInstrument}
                 />
               );

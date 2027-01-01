@@ -24,6 +24,7 @@ import { Slider } from "@/components/ui/slider";
 import { TuningBadges } from "./TuningBadges";
 import { PrivateIndicator } from "./PrivateIndicator";
 import { CustomPlaybackHUD } from "./CustomPlaybackHUD";
+import { YouTubeStatus } from "./YouTubeStatus";
 import { ClientDate } from "./ClientDate";
 import { toast } from "sonner";
 import { getUserSettings, saveUserSettings } from "@/app/actions/user";
@@ -321,7 +322,7 @@ export function RehearsalAutoplay({
 
   // Keyboard
   usePracticeKeyboard({
-    onTab: () => {
+    onSwitch: () => {
       void handleAutoplayEnabledChange(!usePlayerStore.getState().autoplayEnabled);
     },
     onPlayPause: playPause,
@@ -427,7 +428,7 @@ export function RehearsalAutoplay({
           </Button>
           <div className="min-w-0">
             <h2 className="text-sm font-bold text-foreground truncate">{rehearsal.title}</h2>
-            <div className="flex items-center gap-2 text-[10px] text-muted-foreground mt-0.5">
+            <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
               <Calendar className="w-3.5 h-3.5" />
               <span>
                 <ClientDate ms={rehearsal.date} variant="date" />
@@ -448,7 +449,11 @@ export function RehearsalAutoplay({
         <div className="flex flex-col bg-background/60 lg:flex-1 lg:min-w-0 lg:min-h-0 lg:overflow-y-auto">
           <div className="w-full max-w-4xl mx-auto flex flex-col gap-4 py-6 px-4">
             <div
-              className="w-full aspect-video bg-black border border-border rounded-2xl overflow-hidden relative shadow-2xl shadow-black/90 flex-shrink-0"
+              className={cn(
+                "w-full aspect-video bg-black border border-border rounded-2xl overflow-hidden relative shadow-2xl shadow-black/90 flex-shrink-0",
+                // 16:9 is too short for the overlays' buttons on a phone.
+                (countdown !== null || finished || backingMedia.kind === "none") && "min-h-80 sm:min-h-0"
+              )}
               onMouseLeave={blurActiveIframe}
             >
               <div
@@ -483,6 +488,8 @@ export function RehearsalAutoplay({
                 />
               )}
 
+              {backingMedia.kind === "youtube" && sessionStarted && <YouTubeStatus />}
+
               {skipOverlay && (
                 <div
                   key={skipOverlay.key}
@@ -503,7 +510,7 @@ export function RehearsalAutoplay({
               {countdown !== null && upcomingSong && !finished && (
                 <div className="absolute inset-0 z-30 bg-background/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-300">
                   <div className="space-y-4 max-w-sm flex flex-col items-center">
-                    <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
+                    <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">
                       {!sessionStarted ? "Starting Rehearsal In" : "Up Next In"}
                     </p>
                     <div className="relative w-24 h-24 flex items-center justify-center">
@@ -575,7 +582,7 @@ export function RehearsalAutoplay({
                     <h3 className="text-sm font-bold text-destructive">No Backing Track Found</h3>
                     <p className="text-xs text-muted-foreground max-w-xs leading-relaxed">
                       Could not find a valid backing track or video link for{" "}
-                      <span className="font-bold text-foreground">&quot;{currentSong.title}&quot;</span>.
+                      <span className="font-bold text-foreground">&quot;{currentSong.title}&quot;</span>.{" "}
                       {autoplayEnabled ? "Skipping in a few seconds..." : "Select another song from the queue to continue."}
                     </p>
                     <div className="flex gap-2 pt-2">
@@ -627,7 +634,7 @@ export function RehearsalAutoplay({
             {currentSong && (
               <div className="bg-card/40 border border-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 flex-shrink-0 shadow-lg">
                 <div className="min-w-0">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest block">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest block">
                     Now Playing (Song {currentIndex + 1} of {queue.length})
                   </span>
                   <h3 className="text-lg font-heading font-bold text-foreground mt-1 truncate">
@@ -644,7 +651,7 @@ export function RehearsalAutoplay({
                       song={currentSong}
                       highlightRole={instrumentPreference}
                       variant="solid"
-                      className="text-[8px]"
+                      className="text-[11px]"
                     />
                   )}
 
@@ -656,6 +663,7 @@ export function RehearsalAutoplay({
                       onClick={handlePrevSong}
                       className="h-9 w-9 border-border bg-background/40 hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg disabled:opacity-30 flex items-center justify-center cursor-pointer"
                       title="Previous Song"
+                      aria-label="Previous Song"
                     >
                       <SkipBack className="w-4 h-4" />
                     </Button>
@@ -680,6 +688,7 @@ export function RehearsalAutoplay({
                       onClick={handleNextSong}
                       className="h-9 w-9 border-border bg-background/40 hover:bg-muted text-muted-foreground hover:text-foreground rounded-lg disabled:opacity-30 flex items-center justify-center cursor-pointer"
                       title="Next Song"
+                      aria-label="Next Song"
                     >
                       <SkipForward className="w-4 h-4" />
                     </Button>
@@ -694,7 +703,7 @@ export function RehearsalAutoplay({
         <div className="w-full border-t border-border bg-card/10 flex flex-col lg:w-96 lg:flex-shrink-0 lg:border-t-0 lg:border-l">
           <div className="p-4 border-b border-border space-y-4 flex-shrink-0 bg-card/40">
             <div className="space-y-1.5">
-              <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+              <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                 Practice Instrument
               </span>
               <Tabs
@@ -707,7 +716,7 @@ export function RehearsalAutoplay({
                     <TabsTrigger
                       key={inst}
                       value={inst}
-                      className="px-1 py-1 text-[10px] font-bold rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground text-muted-foreground hover:text-foreground transition-all cursor-pointer flex-1 text-center"
+                      className="px-1 py-1 text-[11px] font-bold rounded-lg data-[state=active]:bg-muted data-[state=active]:text-foreground text-muted-foreground hover:text-foreground transition-all cursor-pointer flex-1 text-center"
                     >
                       {ROLE_LABEL[inst]}
                     </TabsTrigger>
@@ -718,12 +727,13 @@ export function RehearsalAutoplay({
 
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                   Auto-advance
                 </span>
                 <div className="flex bg-background/60 p-1 border border-border rounded-xl gap-1 w-full justify-between">
                   <Button
                     onClick={() => handleAutoplayEnabledChange(true)}
+                    title="Switch auto-advance (hotkey T)"
                     className={cn(
                       "text-xs font-bold px-3 py-1 h-7 rounded-lg transition-all border-0 flex-1 cursor-pointer animate-none",
                       autoplayEnabled
@@ -735,6 +745,7 @@ export function RehearsalAutoplay({
                   </Button>
                   <Button
                     onClick={() => handleAutoplayEnabledChange(false)}
+                    title="Switch auto-advance (hotkey T)"
                     className={cn(
                       "text-xs font-bold px-3 py-1 h-7 rounded-lg transition-all border-0 flex-1 cursor-pointer animate-none",
                       !autoplayEnabled
@@ -748,23 +759,25 @@ export function RehearsalAutoplay({
               </div>
 
               <div className="flex items-center justify-between gap-4 pt-1">
-                <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                   Transition Timer:
                 </span>
                 <div className="flex items-center bg-background/60 border border-border rounded-lg overflow-hidden h-7 w-20 justify-between">
                   <button
                     type="button"
                     onClick={() => handleTimeoutChange(Math.max(1, transitionTimeout - 1))}
+                    aria-label="Shorten transition timer"
                     className="text-xs font-bold text-muted-foreground hover:text-foreground px-1.5 h-full hover:bg-muted/50 border-r border-border cursor-pointer flex items-center justify-center"
                   >
                     -
                   </button>
-                  <span className="text-[10px] font-mono text-foreground font-bold w-full text-center">
+                  <span className="text-[11px] font-mono text-foreground font-bold w-full text-center">
                     {transitionTimeout}s
                   </span>
                   <button
                     type="button"
                     onClick={() => handleTimeoutChange(Math.min(60, transitionTimeout + 1))}
+                    aria-label="Lengthen transition timer"
                     className="text-xs font-bold text-muted-foreground hover:text-foreground px-1.5 h-full hover:bg-muted/50 border-l border-border cursor-pointer flex items-center justify-center"
                   >
                     +
@@ -774,10 +787,10 @@ export function RehearsalAutoplay({
 
               <div className="space-y-1.5 pt-1">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                     Volume
                   </span>
-                  <span className="text-[10px] font-mono text-accent-text font-bold">{volume}%</span>
+                  <span className="text-[11px] font-mono text-accent-text font-bold">{volume}%</span>
                 </div>
                 <div className="flex items-center bg-background/60 border border-border px-3.5 py-2 rounded-xl gap-3">
                   <button
@@ -795,6 +808,7 @@ export function RehearsalAutoplay({
                   <Slider
                     value={[volume]}
                     onValueChange={(val) => setVolume(Array.isArray(val) ? val[0] : val)}
+                    aria-label="Volume"
                     min={0}
                     max={100}
                     step={1}
@@ -805,10 +819,10 @@ export function RehearsalAutoplay({
 
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider block">
+                  <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
                     Playback Speed
                   </span>
-                  <span className="text-[10px] font-mono text-accent-text font-bold">
+                  <span className="text-[11px] font-mono text-accent-text font-bold">
                     {speed.toFixed(2)}x
                   </span>
                 </div>
@@ -819,6 +833,7 @@ export function RehearsalAutoplay({
                   <Slider
                     value={[speed]}
                     onValueChange={(val) => setSpeed(Array.isArray(val) ? val[0] : val)}
+                    aria-label="Playback speed"
                     min={0.5}
                     max={2.0}
                     step={0.05}
@@ -835,7 +850,7 @@ export function RehearsalAutoplay({
               <Clock className="w-4 h-4 text-muted-foreground" />
               Setlist Queue
             </h3>
-            <span className="text-[10px] font-bold text-muted-foreground bg-background border border-border px-2 py-0.5 rounded-md">
+            <span className="text-[11px] font-bold text-muted-foreground bg-background border border-border px-2 py-0.5 rounded-md">
               {queue.length} songs
             </span>
           </div>
@@ -884,7 +899,7 @@ export function RehearsalAutoplay({
                         >
                           {rs.song.title}
                         </span>
-                        <span className="block text-[10px] text-muted-foreground truncate mt-0.5 font-medium">
+                        <span className="block text-[11px] text-muted-foreground truncate mt-0.5 font-medium">
                           {rs.song.artist}
                         </span>
                       </div>

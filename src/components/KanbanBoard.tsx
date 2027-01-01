@@ -97,7 +97,7 @@ export function KanbanBoard({
                       {column.label}
                     </h4>
                   </div>
-                  <span className="text-[10px] font-bold text-muted-foreground bg-background border border-border px-2 py-0.5 rounded-md">
+                  <span className="text-[11px] font-bold text-muted-foreground bg-background border border-border px-2 py-0.5 rounded-md">
                     {columnSongs.length}
                   </span>
                 </div>
@@ -119,7 +119,7 @@ export function KanbanBoard({
                       {columnSongs.length === 0 ? (
                         <div className="flex flex-col items-center justify-center py-10 border border-dashed border-border rounded-xl text-center p-4 min-h-[150px] flex-grow">
                           <Music className="w-6 h-6 text-muted-foreground/40 mb-1.5" />
-                          <p className="text-[10px] text-muted-foreground/70 font-medium leading-normal">
+                          <p className="text-[11px] text-muted-foreground font-medium leading-normal">
                             No songs here
                           </p>
                         </div>
@@ -137,7 +137,13 @@ export function KanbanBoard({
                                   ref={provided.innerRef}
                                   {...provided.draggableProps}
                                   {...provided.dragHandleProps}
+                                  // Not a button: the card contains its own buttons.
+                                  role="group"
+                                  aria-label={rs.song.title}
                                   onClick={() => onSelectSong?.(rs.songId)}
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter" && e.target === e.currentTarget) onSelectSong?.(rs.songId);
+                                  }}
                                   className={cn(
                                     "bg-background/60 border border-border/80 hover:border-ring/30 hover:bg-card/90 rounded-xl p-3.5 select-none transition-all duration-200 shadow-sm flex flex-col gap-2 group cursor-pointer flex-shrink-0",
                                     snapshot.isDragging
@@ -167,7 +173,7 @@ export function KanbanBoard({
                                       <h5 className="text-xs font-bold text-foreground truncate">
                                         {song.title}
                                       </h5>
-                                      <p className="text-[10px] text-muted-foreground truncate mt-0.5">
+                                      <p className="text-[11px] text-muted-foreground truncate mt-0.5">
                                         {song.artist}
                                       </p>
                                     </div>
@@ -177,7 +183,7 @@ export function KanbanBoard({
                                     song={song}
                                     highlightRole={preferredInstrument}
                                     variant="solid"
-                                    className="mt-1 text-[8px]"
+                                    className="mt-1 text-[11px]"
                                   />
 
                                   <div className="flex items-center justify-between mt-2 pt-2 border-t border-border/60 flex-shrink-0">
@@ -203,7 +209,7 @@ export function KanbanBoard({
                                         e.stopPropagation();
                                         onPracticeSong?.(song.id);
                                       }}
-                                      className="text-accent-text hover:text-accent-text-strong p-1 hover:bg-primary/15 border border-ring/30 rounded-lg transition-all flex items-center justify-center gap-1 text-[9px] font-bold px-2 h-7"
+                                      className="text-accent-text hover:text-accent-text-strong p-1 hover:bg-primary/15 border border-ring/30 rounded-lg transition-all flex items-center justify-center gap-1 text-[11px] font-bold px-2 h-7"
                                       title="Practice Song"
                                     >
                                       <Play className="w-2.5 h-2.5 fill-current" />

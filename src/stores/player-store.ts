@@ -19,8 +19,8 @@ export type YTPlayer = {
   destroy: () => void;
 };
 
-export type ActiveVideo = "backing" | "tab";
-export type SkipReason = "ended" | "no_video" | "manual" | null;
+type ActiveVideo = "backing" | "tab";
+type SkipReason = "ended" | "no_video" | "manual" | null;
 
 interface PlayerStore {
   // shared playback

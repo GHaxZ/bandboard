@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Instrument roles — single source of truth (PLAN §8.2)
+// Instrument roles — single source of truth
 // ---------------------------------------------------------------------------
 export const INSTRUMENT_ROLES = [
   'Guitar',
@@ -33,12 +33,12 @@ export const SONG_TYPE_LABEL: Record<SongType, string> = {
 
 export const SONG_TYPE_BADGE: Record<SongType, { text: string; soft: string; border: string }> = {
   cover: {
-    text: 'text-sky-700 dark:text-sky-400',
+    text: 'text-sky-800 dark:text-sky-400',
     soft: 'bg-sky-500/10 dark:bg-sky-950/40',
     border: 'border-sky-600/30 dark:border-sky-800',
   },
   original: {
-    text: 'text-amber-700 dark:text-amber-400',
+    text: 'text-amber-800 dark:text-amber-400',
     soft: 'bg-amber-500/10 dark:bg-amber-950/40',
     border: 'border-amber-600/30 dark:border-amber-800',
   },
@@ -59,7 +59,7 @@ export const REHEARSAL_TYPE_BADGE: Record<
   { text: string; soft: string; border: string }
 > = {
   manual: {
-    text: 'text-teal-700 dark:text-teal-400',
+    text: 'text-teal-800 dark:text-teal-400',
     soft: 'bg-teal-500/10 dark:bg-teal-950/40',
     border: 'border-teal-600/30 dark:border-teal-800',
   },
@@ -77,7 +77,7 @@ export const VOTE_SELECTION_MIN = 1;
 export const MAX_COMMENT_LENGTH = 1000;
 
 // ---------------------------------------------------------------------------
-// Progress statuses — single source of truth (PLAN §8.1)
+// Progress statuses — single source of truth
 // Emerald/Purple SWAPPED per user request:
 //   Ready to Play = Emerald, Mastered = Purple
 // ---------------------------------------------------------------------------
@@ -100,7 +100,7 @@ export const PROGRESS_STATUSES = [
     id: 'learning' as ProgressStatus,
     label: 'Learning',
     dot: 'bg-sky-500',
-    text: 'text-sky-700 dark:text-sky-400',
+    text: 'text-sky-800 dark:text-sky-400',
     soft: 'bg-sky-500/10 dark:bg-sky-950/40',
     border: 'border-sky-600/30 dark:border-sky-800',
   },
@@ -129,7 +129,7 @@ export function progressStatusMeta(id: string) {
 }
 
 // ---------------------------------------------------------------------------
-// Magic numbers (PLAN §8)
+// Magic numbers
 // ---------------------------------------------------------------------------
 export const AUTOPLAY_TIMEOUT_MIN = 1;
 export const AUTOPLAY_TIMEOUT_MAX = 60;
@@ -139,7 +139,6 @@ export const MAX_MARKERS = 9;
 
 export const SPEED_MIN = 50;
 export const SPEED_MAX = 200;
-export const SPEED_DEFAULT = 100;
 
 export const YT_SYNC_DRIFT_MS = 150; // re-align inactive player beyond this drift
 export const YT_SYNC_INTERVAL_MS = 500;
@@ -153,7 +152,7 @@ export const NO_VIDEO_SKIP_MS = 4000;
 export const NO_VIDEO_SENTINEL = 'none';
 
 // ---------------------------------------------------------------------------
-// Custom tracks — uploads, alignment, DAW view (PLAN §22.1)
+// Custom tracks — uploads, alignment, DAW view
 // ---------------------------------------------------------------------------
 export const ALLOWED_UPLOAD_MIMES = [
   'audio/mpeg',
@@ -222,6 +221,7 @@ export const SESSION_TOUCH_MS = 5 * 60 * 1000;
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_LENGTH = 1024;
 /** Advisory device identifier for throttling; never selects an account. */
+export const DEVICE_MAX_AGE = 60 * 60 * 24 * 180;
 export const UID_COOKIE = 'bandboard_uid';
 /** Session token → sessions table row. */
 export const SESSION_COOKIE = 'bandboard_session';
@@ -236,6 +236,8 @@ export const RATE_LIMITS = {
   scrape: { max: 20, windowMs: 60 * 1000 },
   /** Registration attempts per device. */
   register: { max: 5, windowMs: 10 * 60 * 1000 },
+  /** Invite code checks across all devices; clearing cookies does not reset it. */
+  invite: { max: 30, windowMs: 10 * 60 * 1000 },
   mutations: { max: 120, windowMs: 60 * 1000 },
   comments: { max: 10, windowMs: 60 * 1000 },
   password: { max: 5, windowMs: 10 * 60 * 1000 },
@@ -280,8 +282,10 @@ export const RESOURCE_LIMITS = {
   userStorageBytes: 2 * 1024 ** 3,
   uploadWindowBytes: 512 * 1024 ** 2,
   uploads: 2, userUploads: 1,
-  uploadTimeoutMs: 120_000,
-  uploadLeaseMs: 180_000,
+  // Just under Node's own five-minute request limit, so slow uploads get a
+  // readable error. The lease must outlive the upload.
+  uploadTimeoutMs: 280_000,
+  uploadLeaseMs: 360_000,
   freeDiskBytes: 512 * 1024 ** 2,
   streams: 50, userStreams: 3, streamLeaseMs: 90_000,
 } as const;

@@ -7,8 +7,8 @@ const NON_TEXT_INPUT_TYPES = new Set([
 ]);
 
 interface PracticeKeyboardConfig {
-  /** Context-specific Tab action; takes priority over focus navigation. */
-  onTab?: () => void;
+  /** Context-specific switch (T): video feed, or auto-advance in a setlist. */
+  onSwitch?: () => void;
   onPlayPause?: () => void;
   onSeekBackward?: () => void;
   onSeekForward?: () => void;
@@ -16,7 +16,7 @@ interface PracticeKeyboardConfig {
   onJumpToStart?: () => void;
 }
 
-/** Global keyboard shortcuts for the player surfaces (PLAN §9.6). */
+/** Global keyboard shortcuts for the player surfaces. */
 export function usePracticeKeyboard(config: PracticeKeyboardConfig) {
   const configRef = useRef(config);
   useEffect(() => {
@@ -26,17 +26,6 @@ export function usePracticeKeyboard(config: PracticeKeyboardConfig) {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
-
-      // Tab runs the current surface's action regardless of focus. Without
-      // a handler (editor, single-feed covers), retain normal navigation.
-      if (e.key === "Tab") {
-        if (configRef.current.onTab) {
-          e.preventDefault();
-          e.stopPropagation();
-          configRef.current.onTab();
-        }
-        return;
-      }
 
       const active = document.activeElement;
       const tag = active?.tagName;
@@ -69,11 +58,23 @@ export function usePracticeKeyboard(config: PracticeKeyboardConfig) {
         return;
       }
 
+      // Selects keep letters for finding an option.
+      if (e.key.toLowerCase() === "t" && tag !== "SELECT") {
+        if (configRef.current.onSwitch && !e.repeat) {
+          e.preventDefault();
+          e.stopPropagation();
+          configRef.current.onSwitch();
+        }
+        return;
+      }
+
       // Preserve native editing/navigation for the remaining form controls.
       // Buttons and tab triggers still respond to playback keys.
       if (tag === "INPUT" || tag === "SELECT") {
         return;
       }
+      // A focused seek bar handles the arrow keys itself and keeps focus.
+      if (e.key.startsWith("Arrow") && active?.getAttribute?.("role") === "slider") return;
 
       if (e.key === " ") {
         if (configRef.current.onPlayPause) {

@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { db } from '@/db';
 import { rateLimits } from '@/db/schema';
-import { rateLimit, reserveLoginAttempt, clearLoginAttempts, reserveRegistrationAttempt } from './rate-limit';
-import { LOGIN_FAILURE_WINDOW_MS, MAX_LOGIN_FAILURES, MAX_ACCOUNT_LOGIN_ATTEMPTS } from './constants';
+import { rateLimit, reserveLoginAttempt, clearLoginAttempts, reserveRegistrationAttempt, rememberDevice } from './rate-limit';
+import { LOGIN_FAILURE_WINDOW_MS, MAX_LOGIN_FAILURES, MAX_ACCOUNT_LOGIN_ATTEMPTS, RATE_LIMITS } from './constants';
 vi.mock('@/db', async () => { const { createTestDatabase } = await import('@/test/database'); return createTestDatabase(); });
 beforeEach(() => { db.delete(rateLimits).run(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -39,6 +39,22 @@ describe('persistent rate limits', () => {
     for (let i = 0; i < 20; i++) expect(reserveRegistrationAttempt(`device-${i}`, 'source')).toBe(true);
     expect(reserveRegistrationAttempt('new-device', 'source')).toBe(false);
     expect(reserveRegistrationAttempt('different-device', 'different-source')).toBe(true);
+  });
+  it('limits invite guesses across all devices, but not open registration', () => {
+    for (let i = 0; i < RATE_LIMITS.invite.max; i++) expect(reserveRegistrationAttempt(`device-${i}`)).toBe(true);
+    expect(reserveRegistrationAttempt('fresh-device')).toBe(false);
+    expect(reserveRegistrationAttempt('fresh-device', undefined, false)).toBe(true);
+  });
+  it('lets a known device in after strangers exhaust the account, and only for that account', () => {
+    rememberDevice('own-phone', 'Member');
+    rememberDevice('unknown', 'member');
+    for (let i = 0; i < MAX_ACCOUNT_LOGIN_ATTEMPTS; i++) reserveLoginAttempt(`stranger-${i}`, 'member');
+    expect(reserveLoginAttempt('stranger', 'member')).toBe(false);
+    expect(reserveLoginAttempt('unknown', 'member')).toBe(false);
+    for (let i = 0; i < MAX_LOGIN_FAILURES; i++) expect(reserveLoginAttempt('own-phone', 'member')).toBe(true);
+    expect(reserveLoginAttempt('own-phone', 'member')).toBe(false);
+    for (let i = 0; i < MAX_ACCOUNT_LOGIN_ATTEMPTS; i++) reserveLoginAttempt(`stranger-${i}`, 'other');
+    expect(reserveLoginAttempt('own-phone-2', 'other')).toBe(false);
   });
   it('tracks weighted budgets atomically', () => {
     expect(rateLimit('bytes', 100, 60_000, 80)).toBe(true);
