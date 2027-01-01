@@ -1,40 +1,30 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { cn, getAlternativeLinks } from "@/lib/utils";
-import { PracticeLogCard } from "./PracticeLogCard";
-import { PrivateIndicator } from "./PrivateIndicator";
-import { CustomPlaybackHUD } from "./CustomPlaybackHUD";
-import {
-  Music,
-  ArrowLeft,
-  Sliders,
-  VolumeX,
-  Trash2,
-  Settings,
-  Bookmark,
-  Info,
-  FileText,
-  ExternalLink,
-  Clock,
-} from "lucide-react";
+import { ArrowLeft, Info, Settings } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import type { CoverState } from "@/hooks/useCoverPracticeEngine";
 import { useSaveBar } from "@/hooks/use-save-bar";
+import { blurActiveIframe, useIframeFocusGuard } from "@/hooks/useIframeFocusGuard";
 import { usePracticeControls } from "@/hooks/usePracticeControls";
 import { usePracticeKeyboard } from "@/hooks/usePracticeKeyboard";
-import { useIframeFocusGuard, blurActiveIframe } from "@/hooks/useIframeFocusGuard";
 import { useSkipOverlay } from "@/hooks/useSkipOverlay";
-import { usePlayerStore } from "@/stores/player-store";
-import { VolumeSpeedControls } from "./VolumeSpeedControls";
-import { SEEK_STEP_S } from "@/lib/constants";
+import { SEEK_STEP_S, type Role } from "@/lib/constants";
 import type { PlaybackEngine } from "@/lib/media-controller";
-import type { Song, ProgressMap, CustomTrack } from "@/types/models";
-import { resolveMarkers } from "@/types/models";
-import type { Role } from "@/lib/constants";
-import type { CoverState } from "@/hooks/useCoverPracticeEngine";
+import { usePlayerStore } from "@/stores/player-store";
+import { resolveMarkers, type CustomTrack, type ProgressMap, type Song } from "@/types/models";
+import { CustomPlaybackHUD } from "./CustomPlaybackHUD";
+import { FeedSwitch } from "./practice/FeedSwitch";
+import { InstrumentTabsCard } from "./practice/InstrumentTabsCard";
+import { NotationLinksCard } from "./practice/NotationLinksCard";
+import { OffsetField } from "./practice/OffsetField";
+import { PracticeMarkers } from "./practice/PracticeMarkers";
+import { SkipIndicator } from "./practice/SkipIndicator";
+import { StemListCard } from "./practice/StemListCard";
+import { PracticeLogCard } from "./PracticeLogCard";
+import { PrivateIndicator } from "./PrivateIndicator";
+import { VolumeSpeedControls } from "./VolumeSpeedControls";
 
 interface PracticeShellProps {
   song: Song;
@@ -61,66 +51,6 @@ interface PracticeShellProps {
   availableRoles?: Role[];
   stemTracks?: CustomTrack[];
   mutedTrackIds?: Set<string>;
-}
-
-function OffsetField({
-  id,
-  label,
-  value,
-  onChange,
-  onCapture,
-}: {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (v: string) => void;
-  onCapture: () => void;
-}) {
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between">
-        <label htmlFor={id} className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider block">
-          {label} (s)
-        </label>
-        <button
-          type="button"
-          onClick={onCapture}
-          className="text-[11px] text-accent-text hover:text-foreground px-1.5 py-0.5 bg-accent-soft hover:bg-accent-strong border border-ring/40 rounded flex items-center gap-1 cursor-pointer transition-all"
-          title="Capture current playback time"
-          aria-label={`Capture current playback time as ${label} offset`}
-        >
-          <Clock className="w-2.5 h-2.5" /> Capture
-        </button>
-      </div>
-      <div className="flex items-center bg-background/60 border border-border rounded-lg overflow-hidden h-7 w-full justify-between">
-        <button
-          type="button"
-          onClick={() => onChange(Math.min(3600, Math.max(0, (parseFloat(value) || 0) - 0.1)).toFixed(1))}
-          aria-label={`Decrease ${label} offset`}
-          className="text-xs font-bold text-muted-foreground hover:text-foreground px-2.5 h-full hover:bg-muted/50 border-r border-border cursor-pointer flex items-center justify-center"
-        >
-          -
-        </button>
-        <input
-          id={id}
-          type="number"
-          step="0.1"
-          min="0"
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className="bg-transparent text-[11px] text-foreground text-center w-full h-full focus:outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-        />
-        <button
-          type="button"
-          onClick={() => onChange(Math.min(3600, (parseFloat(value) || 0) + 0.1).toFixed(1))}
-          aria-label={`Increase ${label} offset`}
-          className="text-xs font-bold text-muted-foreground hover:text-foreground px-2.5 h-full hover:bg-muted/50 border-l border-border cursor-pointer flex items-center justify-center"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
 }
 
 export function PracticeShell({
@@ -179,7 +109,7 @@ export function PracticeShell({
   );
 
   // Skip overlay
-  const { skipOverlay, triggerSkipOverlay, clearSkipOverlayTimer } = useSkipOverlay();
+  const { skipOverlay, triggerSkipOverlay } = useSkipOverlay();
 
   // Keyboard shortcuts
   const hasBothVideos = coverState?.hasBothVideos ?? false;
@@ -209,13 +139,7 @@ export function PracticeShell({
   // usePracticeControls just hydrated).
   const isPlaying = usePlayerStore((s) => s.isPlaying);
   const reset = usePlayerStore((s) => s.reset);
-  useEffect(() => {
-    return () => {
-      reset();
-      clearSkipOverlayTimer();
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => () => reset(), [reset]);
 
   const prog = progressMap[song.id];
 
@@ -269,21 +193,7 @@ export function PracticeShell({
               />
             )}
 
-            {skipOverlay && (
-              <div
-                key={skipOverlay.key}
-                className="absolute inset-0 flex items-center justify-center pointer-events-none z-30 bg-transparent"
-              >
-                <div className="bg-black/80 text-foreground rounded-full w-24 h-24 flex flex-col items-center justify-center backdrop-blur-md border border-white/10 animate-skip-alert shadow-2xl">
-                  <span className="text-2xl font-bold">
-                    {skipOverlay.type === "back" ? "◀◀" : "▶▶"}
-                  </span>
-                  <span className="text-xs font-bold font-mono mt-0.5">
-                    {skipOverlay.type === "back" ? "-5s" : "+5s"}
-                  </span>
-                </div>
-              </div>
-            )}
+            <SkipIndicator skipOverlay={skipOverlay} />
           </div>
 
           {/* Controls card */}
@@ -305,32 +215,11 @@ export function PracticeShell({
                   </div>
 
                   {capabilities.canToggle && hasBothVideos && onToggleVideo ? (
-                    <div className="flex bg-background/60 p-1 border border-border rounded-xl gap-1 w-full justify-between">
-                      <Button
-                        onClick={() => { if (coverState?.activeVideo !== "backing") onToggleVideo(); }}
-                        title="Switch feed (hotkey T)"
-                        className={cn(
-                          "text-xs font-bold px-3 py-1.5 h-8 rounded-lg transition-all border-0 flex-1 cursor-pointer",
-                          coverState?.activeVideo === "backing"
-                            ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-                            : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-card/40"
-                        )}
-                      >
-                        {isVocals ? "Instrumental" : "Backing Track"}
-                      </Button>
-                      <Button
-                        onClick={() => { if (coverState?.activeVideo !== "tab") onToggleVideo(); }}
-                        title="Switch feed (hotkey T)"
-                        className={cn(
-                          "text-xs font-bold px-3 py-1.5 h-8 rounded-lg transition-all border-0 flex-1 cursor-pointer",
-                          coverState?.activeVideo === "tab"
-                            ? "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground"
-                            : "bg-transparent text-muted-foreground hover:text-foreground hover:bg-card/40"
-                        )}
-                      >
-                        {isVocals ? "Vocal reference" : "Tab"}
-                      </Button>
-                    </div>
+                    <FeedSwitch
+                      activeVideo={coverState?.activeVideo}
+                      isVocals={isVocals}
+                      onToggle={onToggleVideo}
+                    />
                   ) : capabilities.canToggle && !hasBothVideos ? (
                     <p className="text-[11px] text-muted-foreground">
                       Dual feeds not configured for this instrument.
@@ -346,63 +235,13 @@ export function PracticeShell({
                 </div>
 
                 {/* Col 2: markers */}
-                <div className="space-y-2.5 pt-3 pb-3 md:pt-0 md:pb-0 md:px-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-heading font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-                      <Bookmark className="w-3.5 h-3.5 text-accent-text" />
-                      Practice Markers
-                    </span>
-                  </div>
-
-                  <Button
-                    onClick={handleSaveCurrentTimeAsMarker}
-                    className="w-full bg-accent-soft hover:bg-accent-strong border border-ring/40 text-accent-text text-[11px] font-bold py-1.5 h-8 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Bookmark className="w-3 h-3 fill-current" />
-                    Save Current Time
-                  </Button>
-
-                  <div className="flex flex-wrap gap-1.5 max-h-[110px] overflow-y-auto pr-1 scrollbar-thin">
-                    {/* Static start-of-song chip — hotkey 0, not deletable */}
-                    <div className="flex items-center bg-background/60 border border-border rounded-lg overflow-hidden h-9">
-                      <button
-                        onClick={() => engine.seekTo(displayOffset)}
-                        className="text-[11px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
-                        title="Jump to beginning (hotkey 0)"
-                      >
-                        <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[11px] text-accent-text mr-1.5">
-                          0
-                        </kbd>
-                        {displayOffset.toFixed(1)}s
-                      </button>
-                    </div>
-                    {markers.map((time, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center bg-background/60 border border-border rounded-lg overflow-hidden h-9"
-                      >
-                        <button
-                          onClick={() => engine.seekTo(time + displayOffset)}
-                          className="text-[11px] font-bold text-accent-text hover:text-foreground px-2 h-full hover:bg-primary/10 transition-all cursor-pointer border-0 flex items-center"
-                          title={`Jump to marker ${idx + 1}`}
-                        >
-                          <kbd className="bg-card px-1 py-0.2 rounded border border-border font-mono text-[11px] text-accent-text mr-1.5">
-                            {idx + 1}
-                          </kbd>
-                          {(time + displayOffset).toFixed(1)}s
-                        </button>
-                        <button
-                          onClick={() => handleDeleteMarker(idx)}
-                          className="text-muted-foreground hover:text-destructive px-2 h-full hover:bg-destructive/10 border-l border-border transition-all cursor-pointer flex items-center"
-                          title="Delete marker"
-                          aria-label="Delete marker"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <PracticeMarkers
+                  markers={markers}
+                  displayOffset={displayOffset}
+                  onSave={handleSaveCurrentTimeAsMarker}
+                  onDelete={handleDeleteMarker}
+                  onSeek={(time) => engine.seekTo(time)}
+                />
 
                 {/* Col 3: offsets — only when hasOffsets */}
                 {capabilities.hasOffsets && coverState && (
@@ -440,208 +279,42 @@ export function PracticeShell({
         {/* Right: instrument/role selection + notation/timeline + log */}
         <div className="lg:col-span-4 flex flex-col space-y-6">
           {coverState ? (
-            /* Cover: instrument tabs */
-            <Card className="border-border bg-card/40 rounded-2xl shadow-lg">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                  <Sliders className="w-4 h-4 text-muted-foreground" />
-                  Select Instrument
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Tabs
-                  value={coverState.activeTrackId}
-                  onValueChange={(val) => {
-                    const rg = coverState.standardRoleGroups.find((g) => g.id === val);
-                    if (rg) coverState.onInstrumentChange(rg.role);
-                  }}
-                  className="w-full"
-                >
-                  <div className="overflow-x-auto pb-2 -mx-2 px-2 scrollbar-none">
-                    <TabsList className="bg-background border border-border p-1 rounded-xl h-auto flex w-max min-w-full">
-                      {coverState.standardRoleGroups.map((rg) => (
-                        <TabsTrigger
-                          key={rg.id}
-                          value={rg.id}
-                          className="px-3 py-2 text-xs font-bold rounded-xl data-[state=active]:bg-muted data-[state=active]:text-foreground text-muted-foreground border border-transparent data-[state=active]:border-dialog-border hover:text-foreground transition-all cursor-pointer"
-                        >
-                          {rg.role}
-                        </TabsTrigger>
-                      ))}
-                    </TabsList>
-                  </div>
-                </Tabs>
-              </CardContent>
-            </Card>
+            <>
+              <InstrumentTabsCard
+                value={coverState.activeTrackId}
+                options={coverState.standardRoleGroups.map((rg) => ({ value: rg.id, label: rg.role }))}
+                onChange={(id) => {
+                  const rg = coverState.standardRoleGroups.find((g) => g.id === id);
+                  if (rg) coverState.onInstrumentChange(rg.role);
+                }}
+              />
+              {activeRoleGroup && activeRoleGroup.tracks.length > 0 && (
+                <NotationLinksCard song={song} roleGroup={activeRoleGroup} />
+              )}
+            </>
           ) : (
-            /* Original: instrument tabs — matching cover style */
-            availableRoles && onActiveRoleChange && activeRole && (
-              <Card className="border-border bg-card/40 rounded-2xl shadow-lg">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Sliders className="w-4 h-4 text-muted-foreground" />
-                    Select Instrument
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <Tabs
+            activeRole && (
+              <>
+                {availableRoles && onActiveRoleChange && (
+                  <InstrumentTabsCard
                     value={activeRole}
-                    onValueChange={(val) => onActiveRoleChange(val as Role)}
-                    className="w-full"
-                  >
-                    <div className="overflow-x-auto pb-2 -mx-2 px-2 scrollbar-none">
-                      <TabsList className="bg-background border border-border p-1 rounded-xl h-auto flex w-max min-w-full">
-                        {availableRoles.map((role) => (
-                          <TabsTrigger
-                            key={role}
-                            value={role}
-                            className="px-3 py-2 text-xs font-bold rounded-xl data-[state=active]:bg-muted data-[state=active]:text-foreground text-muted-foreground border border-transparent data-[state=active]:border-dialog-border hover:text-foreground transition-all cursor-pointer"
-                          >
-                            {role === "Piano/Keyboard" ? "Keys" : role}
-                          </TabsTrigger>
-                        ))}
-                      </TabsList>
-                    </div>
-                  </Tabs>
-                  <p className="text-[11px] text-muted-foreground mt-2">
-                    Tracks matching your instrument are muted. All others play.
-                  </p>
-                </CardContent>
-              </Card>
-            )
-          )}
-
-          {coverState ? (
-            /* Cover: notation links */
-            activeRoleGroup && activeRoleGroup.tracks.length > 0 && (
-              <Card className="border-border bg-card/40 rounded-2xl shadow-lg">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Music className="w-4 h-4 text-muted-foreground" />
-                    Notation Links ({activeRoleGroup.role})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {activeRoleGroup.tracks.map((track) => {
-                    const hasSongsterr = track.tabLink && track.tabLink.includes("-tab-s");
-                    const links = getAlternativeLinks(track.tabLink);
-                    return (
-                      <div
-                        key={track.id}
-                        className="space-y-2 border-b border-border/60 pb-3 last:border-0 last:pb-0"
-                      >
-                        <div className="flex items-center justify-between text-xs">
-                          <span className="font-bold text-foreground/90">{track.instrumentName}</span>
-                          {track.tuning && (
-                            <Badge className="bg-background/60 border border-border text-[11px] font-mono text-muted-foreground">
-                              {track.tuning}
-                            </Badge>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap gap-2 pt-1">
-                          <a
-                            href={links.tab}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={cn(
-                              buttonVariants({ variant: "default", size: "sm" }),
-                              "bg-btn-bg hover:bg-btn-hover border border-dialog-border text-foreground rounded-xl flex items-center gap-1.5 text-[11px] font-bold py-1.5 px-3 transition-all cursor-pointer"
-                            )}
-                          >
-                            Interactive Tab
-                            <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                          </a>
-                          {hasSongsterr && (
-                            <>
-                              <a
-                                href={links.sheet}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={cn(
-                                  buttonVariants({ variant: "default", size: "sm" }),
-                                  "bg-accent-soft hover:bg-accent-strong border border-ring/40 text-foreground rounded-xl flex items-center gap-1.5 text-[11px] font-bold py-1.5 px-3 transition-all cursor-pointer"
-                                )}
-                              >
-                                Sheets
-                                <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                              </a>
-                              <a
-                                href={links.chords}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className={cn(
-                                  buttonVariants({ variant: "default", size: "sm" }),
-                                  "bg-success/10 hover:bg-success/20 border border-success/40 text-foreground rounded-xl flex items-center gap-1.5 text-[11px] font-bold py-1.5 px-3 transition-all cursor-pointer"
-                                )}
-                              >
-                                Chords
-                                <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                              </a>
-                            </>
-                          )}
-                          {activeRoleGroup.role === "Vocals" && song.lyricsUrl && (
-                            <a
-                              href={song.lyricsUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={cn(
-                                buttonVariants({ variant: "default", size: "sm" }),
-                                "bg-role-drums/10 hover:bg-role-drums/20 border-role-drums/40 text-foreground rounded-xl flex items-center gap-1.5 text-[11px] font-bold py-1.5 px-3 transition-all cursor-pointer"
-                              )}
-                            >
-                              <FileText className="w-3.5 h-3.5 text-role-drums" />
-                              Lyrics
-                              <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </CardContent>
-              </Card>
-            )
-          ) : (
-            /* Original: stems list (no timeline) */
-            stemTracks && activeRole && (
-              <Card className="border-border bg-card/40 rounded-2xl shadow-lg">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-bold text-foreground flex items-center gap-2">
-                    <Music className="w-4 h-4 text-muted-foreground" />
-                    Stems ({activeRole === "Piano/Keyboard" ? "Keys" : activeRole})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {stemTracks.filter((t) => t.role === activeRole).length === 0 ? (
-                    <p className="text-[11px] text-muted-foreground">No stems for this instrument.</p>
-                  ) : (
-                    stemTracks
-                      .filter((t) => t.role === activeRole)
-                      .map((track) => {
-                        const isMuted = mutedTrackIds?.has(track.id) ?? false;
-                        const tuning = song.tunings?.[track.role];
-                        return (
-                          <div
-                            key={track.id}
-                            className="space-y-2 border-b border-border/60 pb-3 last:border-0 last:pb-0"
-                          >
-                            <div className="flex items-center justify-between text-xs">
-                              <span className={cn("font-bold truncate", isMuted ? "text-muted-foreground" : "text-foreground/90")}>
-                                {track.label}
-                                {isMuted && <VolumeX className="inline-block w-3 h-3 ml-1.5 text-muted-foreground align-middle" />}
-                              </span>
-                              {tuning && (
-                                <Badge className="bg-background/60 border border-border text-[11px] font-mono text-muted-foreground">
-                                  {tuning}
-                                </Badge>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })
-                  )}
-                </CardContent>
-              </Card>
+                    options={availableRoles.map((role) => ({
+                      value: role,
+                      label: role === "Piano/Keyboard" ? "Keys" : role,
+                    }))}
+                    onChange={(role) => onActiveRoleChange(role as Role)}
+                    hint="Tracks matching your instrument are muted. All others play."
+                  />
+                )}
+                {stemTracks && (
+                  <StemListCard
+                    song={song}
+                    role={activeRole}
+                    tracks={stemTracks}
+                    mutedTrackIds={mutedTrackIds}
+                  />
+                )}
+              </>
             )
           )}
 
