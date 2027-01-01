@@ -3,7 +3,7 @@ import { mkdtemp, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { db } from '@/db';
-import { songs, customTracks } from '@/db/schema';
+import { songs, customTracks, rateLimits } from '@/db/schema';
 import { POST } from './route';
 
 const uploadLocation = vi.hoisted(() => ({ directory: '' }));
@@ -74,6 +74,20 @@ function mp4() {
   const buf = Buffer.alloc(64); buf.writeUInt32BE(24, 0); buf.write('ftypisom', 4); buf.write('isomiso2', 16);
   return new File([buf], 'lesson.mp4', { type: 'video/mp4' });
 }
+
+describe('upload allowance', () => {
+  it('charges a rejected upload only for what was sent', async () => {
+    const used = () => db.select().from(rateLimits).all().find((row) => row.key === 'upload-bytes:member')?.count ?? 0;
+    const before = used();
+    const response = await POST(mediaRequest('stem', new File(['not audio'], 'notes.txt', { type: 'text/plain' })));
+    expect(response.status).toBe(400);
+    const extra = mediaRequest('stem', new File([wav()], 'take.wav', { type: 'audio/wav' }));
+    const form = await extra.formData();
+    form.append('songId', 'again');
+    expect((await POST(new Request(extra.url, { method: 'POST', headers: { origin: 'http://localhost' }, body: form }))).status).toBe(400);
+    expect(used() - before).toBeLessThan(10_000);
+  });
+});
 
 describe('cover media upload', () => {
   // The media dialog sends its slot name as the kind.

@@ -18,13 +18,14 @@ export async function POST(request: Request) {
   let lease: ReturnType<typeof acquireLease> | undefined;
   let finalName: string | undefined;
   let committed = false;
+  const received = { bytes: 0 };
   let normalized: Awaited<ReturnType<typeof normalizeCover>> | undefined;
   try {
     if (!isSameOrigin(request)) return NextResponse.json({ error: 'Invalid request origin' }, { status: 403 });
     const user = await requireAuth();
     if (!rateLimit(`uploads:${user.id}`, RATE_LIMITS.uploads.max, RATE_LIMITS.uploads.windowMs)) throw new ResourceLimitError();
     lease = acquireLease('upload', user.id, RESOURCE_LIMITS.uploads, RESOURCE_LIMITS.userUploads, RESOURCE_LIMITS.uploadLeaseMs, UPLOAD_LIMITS.coverArt);
-    upload = await readUploadForm(request, UPLOAD_LIMITS.coverArt);
+    upload = await readUploadForm(request, UPLOAD_LIMITS.coverArt, received);
     const { songId } = upload.fields;
     const { file } = upload;
     if (!songId || songId.length > 100) throw new UploadInputError('Missing song');
@@ -55,7 +56,8 @@ export async function POST(request: Request) {
     if (finalName && !committed) await deleteStoredFile(finalName);
     if (normalized) await rm(storedPath(normalized.tempName), { force: true });
     await upload?.cleanup();
-    if (upload) lease?.settleBytes(upload.file.size);
+    // Failed uploads count only what arrived, not the full reservation.
+    lease?.settleBytes(Math.min(upload?.file.size ?? received.bytes, UPLOAD_LIMITS.coverArt));
     lease?.release();
   }
 }
