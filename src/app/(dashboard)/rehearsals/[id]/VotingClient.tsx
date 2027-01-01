@@ -394,8 +394,8 @@ export function VotingClient({
                         : () => setPendingRemoveId(currentSong.id)
                     }
                     deleteTitle="Remove nomination (and its votes/comments)"
-                    onPractice={() => router.push(`/songs/${currentSong.id}/practice`)}
-                    onEdit={() => router.push(`/songs/${currentSong.id}/edit`)}
+                    onPractice={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/practice`))}
+                    onEdit={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/edit`))}
                     preferredInstrument={preferredInstrument}
                   />
                 );
@@ -410,7 +410,7 @@ export function VotingClient({
                       : () => setPendingRemoveId(currentSong.id)
                   }
                   deleteTitle="Remove nomination (and its votes/comments)"
-                  onPractice={() => router.push(`/songs/${currentSong.id}/practice`)}
+                  onPractice={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/practice`))}
                   preferredInstrument={preferredInstrument}
                 />
               );

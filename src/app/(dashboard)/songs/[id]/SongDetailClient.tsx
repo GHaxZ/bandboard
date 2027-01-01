@@ -8,6 +8,7 @@ import { ArrowLeft } from "lucide-react";
 import { SongDashboard } from "@/components/SongDashboard";
 import { OriginalSongDashboard } from "@/components/OriginalSongDashboard";
 import { deleteSong, getSongDetails } from "@/app/actions/songs";
+import { navigateWithGuard } from "@/stores/save-bar-store";
 import type { Song } from "@/types/models";
 import type { Role } from "@/lib/constants";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -81,8 +82,8 @@ export function SongDetailClient({
           song={song}
           onRefresh={refreshData}
           onDelete={() => setConfirmDeleteOpen(true)}
-          onPractice={() => router.push(`/songs/${songId}/practice`)}
-          onEdit={() => router.push(`/songs/${songId}/edit`)}
+          onPractice={() => navigateWithGuard(() => router.push(`/songs/${songId}/practice`))}
+          onEdit={() => navigateWithGuard(() => router.push(`/songs/${songId}/edit`))}
           preferredInstrument={preferredInstrument}
         />
       ) : (
@@ -90,7 +91,7 @@ export function SongDetailClient({
           song={song}
           onRefresh={refreshData}
           onDelete={() => setConfirmDeleteOpen(true)}
-          onPractice={() => router.push(`/songs/${songId}/practice`)}
+          onPractice={() => navigateWithGuard(() => router.push(`/songs/${songId}/practice`))}
           preferredInstrument={preferredInstrument}
           activeRole={activeRole}
           onRoleChange={handleRoleChange}

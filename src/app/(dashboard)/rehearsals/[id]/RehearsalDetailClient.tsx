@@ -86,6 +86,10 @@ export function RehearsalDetailClient({
     router.replace(`${pathname}?${params.toString()}`);
   }, [searchParams, rehearsalDetails.rehearsalSongs, pathname, router]);
 
+  function openPractice(songId: string) {
+    navigateWithGuard(() => router.push(`/songs/${songId}/practice`));
+  }
+
   function handleSelectSong(songId: string) {
     if (songId === activeSongId) return;
     const params = new URLSearchParams(searchParams.toString());
@@ -151,8 +155,8 @@ export function RehearsalDetailClient({
               onRefresh={refreshData}
               onRequestRemoveSong={(songId) => setPendingRemoveId(songId)}
               progressMap={progressMap}
-              onPracticeSong={(songId) => router.push(`/songs/${songId}/practice`)}
-              onStartAutoplay={() => router.push(`/rehearsals/${rehearsalId}/practice`)}
+              onPracticeSong={openPractice}
+              onStartAutoplay={() => navigateWithGuard(() => router.push(`/rehearsals/${rehearsalId}/practice`))}
               preferredInstrument={preferredInstrument}
             />
           </div>
@@ -186,10 +190,8 @@ export function RehearsalDetailClient({
                     onRefresh={refreshData}
                     onDelete={() => setPendingRemoveId(currentSong.id)}
                     deleteTitle="Remove from Setlist"
-                    onPractice={() =>
-                      router.push(`/songs/${currentSong.id}/practice`)
-                    }
-                    onEdit={() => router.push(`/songs/${currentSong.id}/edit`)}
+                    onPractice={() => openPractice(currentSong.id)}
+                    onEdit={() => navigateWithGuard(() => router.push(`/songs/${currentSong.id}/edit`))}
                     preferredInstrument={preferredInstrument}
                   />
                 );
@@ -200,9 +202,7 @@ export function RehearsalDetailClient({
                   onRefresh={refreshData}
                   onDelete={() => setPendingRemoveId(currentSong.id)}
                   deleteTitle="Remove from Setlist"
-                  onPractice={() =>
-                    router.push(`/songs/${currentSong.id}/practice`)
-                  }
+                  onPractice={() => openPractice(currentSong.id)}
                   preferredInstrument={preferredInstrument}
                 />
               );
